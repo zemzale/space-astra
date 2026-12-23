@@ -12,7 +12,22 @@ struct V {
     @location(3) uv: vec2f,
 }
 @vertex fn vs_main(@location(0) p:vec4f, @location(1) c:vec4f,
-                    @location(2) n:vec4f, @location(3) r:vec4f)->V {
+                    @location(2) n:vec4f, @location(3) r:vec4f,
+                    @builtin(instance_index) pose:u32)->V {
+    // Match the projected dynamic geometry, including the idle tool depth bias.
+    if pose!=0u {
+        let model=lighting.poses[pose-1u];
+        let ray=(model*p).xyz;
+        // Orthogonal axes may have different lengths on fitted suit segments.
+        let lengths=vec3f(dot(model[0].xyz,model[0].xyz),dot(model[1].xyz,model[1].xyz),dot(model[2].xyz,model[2].xyz));
+        let normal=normalize((model*vec4f(n.xyz/lengths,0.)).xyz);
+        let x=dot(ray,lighting.camera_x.xyz)*lighting.camera_x.w;
+        let y=dot(ray,lighting.camera_y.xyz)*1.65;
+        let z=dot(ray,lighting.beam.xyz);
+        let held=pose==1u && lighting.camera_y.w>0.;
+        let depth=select(z-.08,(z-.1)*.22,held);
+        return V(vec4f(x,y,depth,z),c,normal,ray,vec2f(n.w,r.w));
+    }
     return V(p,c,n.xyz,r.xyz,vec2f(n.w,r.w));
 }
 @group(0) @binding(9) var city_map:texture_2d<f32>;
@@ -20,6 +35,7 @@ struct Reflector { center:vec4f, wing:vec4f, normal:vec4f }
 struct Lighting {
     screen:vec4f, objects:array<Reflector,6>,
     solar:vec4f, equator_x:vec4f, equator_y:vec4f, pole:vec4f, beam:vec4f,
+    camera_x:vec4f, camera_y:vec4f, poses:array<mat4x4f,195>,
 }
 @group(0) @binding(8) var<uniform> lighting:Lighting;
 fn sunlight_factor()->f32 {return smoothstep(-.008,.014,lighting.solar.w);}
@@ -309,11 +325,17 @@ fn sun_space(r:vec3f,size:f32)->vec3f{
     let light_y=cross(sun,light_x);
     return vec3f(dot(r,light_x)/size,dot(r,light_y)/size,.5-dot(r,sun)/128.);
 }
-@vertex fn shadow_far(@location(3) ray:vec4f)->@builtin(position) vec4f{
-    return vec4f(sun_space(ray.xyz,24.),1.);
+fn shadow_ray(p:vec4f,ray:vec4f,pose:u32)->vec3f {
+    if pose==0u {return ray.xyz;}
+    return (lighting.poses[pose-1u]*p).xyz;
 }
-@vertex fn shadow_near(@location(3) ray:vec4f)->@builtin(position) vec4f{
-    return vec4f(sun_space(ray.xyz,1.4),1.);
+@vertex fn shadow_far(@location(0) p:vec4f,@location(3) ray:vec4f,
+                      @builtin(instance_index) pose:u32)->@builtin(position) vec4f{
+    return vec4f(sun_space(shadow_ray(p,ray,pose),24.),1.);
+}
+@vertex fn shadow_near(@location(0) p:vec4f,@location(3) ray:vec4f,
+                       @builtin(instance_index) pose:u32)->@builtin(position) vec4f{
+    return vec4f(sun_space(shadow_ray(p,ray,pose),1.4),1.);
 }
 fn visibility(tex:texture_depth_2d,coord:vec3f)->f32{
     let uv=coord.xy*vec2f(.5,-.5)+.5;

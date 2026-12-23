@@ -89,6 +89,7 @@ main :: proc() {
 
 		make_lighting(&layout)
         make_materials()
+        make_eva()
 		state.pipeline = wgpu.DeviceCreateRenderPipeline(state.device, &{
 			layout = state.pipeline_layout,
 			depthStencil=&{format=.Depth24Plus,depthWriteEnabled=.True,depthCompare=.LessEqual},
@@ -184,6 +185,7 @@ frame :: proc "c" (dt: f32) {
 	wgpu.RenderPassEncoderSetBindGroup(render_pass_encoder,0,materials)
     wgpu.RenderPassEncoderSetVertexBuffer(render_pass_encoder,0,buffer,0,size_of(vertices))
     wgpu.RenderPassEncoderDraw(render_pass_encoder, vertexCount=u32(count), instanceCount=1, firstVertex=0, firstInstance=0)
+    draw_eva(render_pass_encoder)
 
 	wgpu.RenderPassEncoderEnd(render_pass_encoder)
 	wgpu.RenderPassEncoderRelease(render_pass_encoder)
@@ -200,6 +202,8 @@ finish :: proc() {
 	drop_lighting()
     wgpu.BindGroupRelease(materials)
     wgpu.BufferRelease(buffer)
+    wgpu.BufferRelease(eva_vertex_buffer)
+    wgpu.BufferRelease(eva_index_buffer)
     wgpu.RenderPipelineRelease(state.pipeline)
 	wgpu.PipelineLayoutRelease(state.pipeline_layout)
 	wgpu.ShaderModuleRelease(state.module)

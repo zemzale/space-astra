@@ -56,7 +56,7 @@ make_materials :: proc() {
         entries[i]={binding=u32(i),visibility={.Fragment},texture={sampleType=.Depth,viewDimension=._2D}}
     }
     entries[7]={binding=7,visibility={.Fragment},sampler={type=.Comparison}}
-    entries[8]={binding=8,visibility={.Fragment},buffer={type=.Uniform,minBindingSize=size_of(Lighting)}}
+    entries[8]={binding=8,visibility={.Vertex,.Fragment},buffer={type=.Uniform,minBindingSize=size_of(Lighting)}}
     entries[9]=entries[1]
     entries[9].binding=9
     layout := wgpu.DeviceCreateBindGroupLayout(state.device,&{entryCount=len(entries),entries=&entries[0]})

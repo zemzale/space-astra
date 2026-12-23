@@ -60,3 +60,29 @@ Before building, run `python -m pip install Pillow` and `python prepare_assets.p
 Built with Odin dev-2026-12 and vendor:wgpu. The native build uses wgpu-native v29.0.1.1 shared libraries installed under Odin's vendor/wgpu/lib. Run build.bat for Windows and build_web.bat for WebAssembly. Run `odin test . -define:WGPU_SHARED=true` to check progression.
 
 The platform and GPU setup adapts the Odin examples project (wgpu/glfw-triangle). Browser runtime files come from Odin. The HUD uses triangulated Rajdhani SemiBold glyphs, see Rajdhani-LICENSE.txt.
+
+### Editing Blender models
+
+Both builds embed `eva.mesh`. Edit the wrench and gloves in [eva.blend](models/eva.blend) or the satellite, solar panel, station, repair hardware and suit in [orbital.blend](models/orbital.blend). Save the scene and run its export command, then pack both GLBs and run the tests from the project root. The commands assume Blender and Odin are on your PATH.
+
+```sh
+blender -b models/eva.blend --python-exit-code 1 -P models/export_eva.py
+blender -b models/orbital.blend --python-exit-code 1 -P models/export_eva.py
+odin run tools/pack_eva
+odin test . -define:WGPU_SHARED=true
+```
+
+The exporter bakes object transforms and modifiers into the matching GLB without saving over your edits. The Odin packer uses `vendor:cgltf` to validate the GLB and write indexed triangles to `eva.mesh`. Rebuild the game to see changes. Keep the blend, GLB and packed mesh together when sharing edits. Running `create_eva.py` or `create_orbital.py` regenerates the source scene and **overwrites manual changes**.
+
+Use unparented mesh objects with UVs and normals. Preserve the editing layout and object prefixes. The wrench and right glove (`Wrench_`, `Grip_`) move together. The `Power_` parts appear only after upgrading. The left palm (`Left_`) and fingertips (`Fingers_`) use separate poses. The exporter offsets both left-hand groups by 0.36 m along X to restore their in-game origin.
+
+Each material slot can use `Alloy`, `Chrome`, `Suit`, `Polymer`, `Ceramic`, `Foil`, `Cell`, `Lens` or `Unlit`, including Blender's numeric suffixes. The renderer uses the material name and base color with its own shaders. Keep the wrench jaw center at 0.376 m along Blender Z for alignment with the service bolts.
+
+### Orbital equipment
+
+Keep each object in its original collection with its name prefix. The collection's `fixture` property gives the Blender layout offset in metres. The exporter subtracts this offset to recover the in-game pivot. A model can have several materials. Meshes must be unparented with normals and a UV map.
+
+- `Bus` contains the body, antenna and drives. `Array` is one detachable segment, repeated at 1.23 m intervals. Its hinge faces local negative X.
+- `Hatch`, `Board`, `Bolt`, `Clamp` and `Socket` use local Blender Z as the service axis. Keep the spindle at 0.965 m. Lights, circuit traces, gauges and moving contacts remain under game control.
+- `Station` uses the docking target as its origin. The collar faces Blender negative Y.
+- `Sleeve` and `Leg` span one metre along Blender Z, centred at the origin. The renderer fits each one between its animated joints. `Boot` and `Watch` follow the ankle and wrist.

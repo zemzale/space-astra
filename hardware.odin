@@ -22,11 +22,8 @@ jaw_start :: proc(i:int)->f32{
 }
 bolt :: proc(f:Frame,p:UV,angle:f32,selected:bool,lift:f32){
     fixture(f,p,angle+math.PI/6)
-    drum(.87+lift,.041,.067,black,n=16)
-    drum(.929+lift,.055,.070,white,n=6)
-    drum(.999+lift,.035,.003,steel,n=6)
-    drum(1.002+lift,.017,.002,black,n=6)
-    if selected {drum(1.004+lift,.01,.002,orange,n=12)}
+    place(.Bolt,origin+ay*lift,ax,ay,az)
+    if selected {drum(1.006+lift,.01,.002,orange,n=12)}
 }
 paint_tick :: proc(f:Frame,p:UV,angle,radius,len,width,z:f32,c:V){
     fixture(f,p,angle)
@@ -43,7 +40,7 @@ rotor :: proc(f:Frame,i:int){
         if s.retracting && s.hit {turn+=math.PI*.5}
     }
     fixture(f,p,0)
-    drum(.814,.131,.023,steel,n=32)
+    place_here(.Socket)
     drum(.835,.125,.014,active ? orange : black,n=32)
     drum(.846,.115,.032,V{.19,.25,.32},n=32)
     drum(.876,.071,.008,steel,n=24)
@@ -70,10 +67,7 @@ clamp_socket :: proc(f:Frame,i:int){
     moving:=i==s.selected && (s.gripping || s.retracting)
     turn:=moving ? s.angle : 0
     fixture(f,p,0)
-    drum(.812,.201,.026,steel,n=40)
-    drum(.835,.193,.025,black,n=40)
-    drum(.858,.136,.021,V{.29,.34,.39},n=32)
-    drum(.877,.103,.015,black,n=32)
+    place_here(.Clamp)
     if released {
         drum(.891,.076,.01,cyan,n=24)
         drum(.899,.059,.013,black,n=24)
@@ -101,8 +95,7 @@ clamp_socket :: proc(f:Frame,i:int){
 work_face :: proc(i:int){
     f:=mount(i)
     fixture(f,{},0)
-    drum(.675,.721,.107,steel,n=48)
-    drum(.779,.68,.039,V{.105,.154,.197},n=48)
+    place_here(.Board)
     for k in 0..<16 {
         a:=f32(k)*TAU/16
         paint_tick(f,{},a,.644,.043,.015,.82,k%4==0 ? orange : steel)
@@ -162,23 +155,11 @@ work_wrench :: proc(s:^Service,override:V={}){
     az=linalg.cross(ax,ay)
     held=false
     origin=pivot-ay*.376
-    wrench_mesh(power)
+    pose_tool()
     // A pressure sleeve joins the moving cuff to an elbow below the visor.
     wrist:=origin-ay*.285+ax*.059
     elbow:=pos+right*.54-up*.65+forward*.255
-    origin=wrist
-    ay=linalg.normalize(elbow-wrist)
-    ax=linalg.normalize(linalg.cross(ay,forward))
-    az=linalg.cross(ax,ay)
-    length:=linalg.length(elbow-wrist)
-    loft({{-.066,0,0,.088,.088},{0,0,0,.126,.126},
-          {.12,0,0,.136,.136},{length,0,0,.145,.145}},V{.74,.79,.81},24,false,.Suit)
-    for k in 0..<5 {
-        h:=.055+f32(k)*.051
-        r:=.135+.002*f32(k)
-        loft({{h,0,0,r-.012,r-.012},{h+.01,0,0,r+.008,r+.008},
-              {h+.035,0,0,r,r},{h+.046,0,0,r-.006,r-.006}},V{.65,.69,.78},24,false,.Suit)
-    }
+    suit_span(.Sleeve,wrist,elbow,1.42)
 }
 
 // A ceramic feed-through bolted to a rib, with a split amber fault ring.

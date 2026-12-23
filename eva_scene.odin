@@ -25,20 +25,7 @@ cable :: proc(a,b,bend,color:V,width:f32){
 }
 draw_orbit_props :: proc(){
     model(dock,0,0)
-    drum(-1.5,1.16,3,white,n=32,finish=.Ceramic)
-    for sign in ([2]f32{-1,1}) {
-        drum(sign*1.29,1.22,.16,gold)
-        box({sign*2.7,0,0},{3.6,.15,.15},steel)
-        for k in -1..=1 {
-            box({sign*3.1,f32(k)*1.12,0},{3.45,1.08,.085},{.025,.06,.24},.Cell)
-        }
-        box({sign*.76,0,sign*.91},{.16,1.92,.17},cyan)
-    }
-    ay,az=az,-ay
-    drum(1,.83,.26,steel)
-    drum(1.26,.66,.05,black)
-    drum(1.31,.53,.04,cyan)
-    drum(1.35,.48,.06,steel)
+    place_here(.Station)
     cable(dock+V{1,1,0},dock+V{2.6,.75,.3},{0,.8,.42},gold,.042)
     for part in parts {
         age:=t-part.born
@@ -46,7 +33,7 @@ draw_orbit_props :: proc(){
         model(part.p+part.v*age,age*.57,age*.32)
         if part.kind==1 {box({},{.86,.075,.79},white)}
         if part.kind==2 {core_mesh(false)}
-        if part.kind==3 {box({},{1.19,1.55,.032},{.021,.067,.19},.Cell)}
+        if part.kind==3 {place_here(.Array)}
     }
     for i in 0..<24 {
         a:=f32(i)*2.399
@@ -58,8 +45,12 @@ draw_orbit_props :: proc(){
     // A distant crossing on a different orbital track.
     pass:=math.mod(t+17,115)
     model(dock+V{(pass-25)*4.5,13-pass*.13,82},.6,.42)
-    box({},{2,2,2},white)
-    for side in ([2]f32{-1,1}) {box({side*4,0,0},{6,2,.1},{.04,.09,.24},.Cell)}
+    place_here(.Bus)
+    for side in ([2]f32{-1,1}) {
+        for j in 0..<3 {
+            place(.Array,origin+ax*side*(1.84+1.23*f32(j)),ax*side,ay*side,az)
+        }
+    }
     if dispatch==1 && !recorder {
         model(jobs[5],0,0)
         box({0,1.65,0},{.21,.2,.21},math.sin(t*7)>0 ? orange : steel)
@@ -78,14 +69,16 @@ draw_suit :: proc(){
     front:=forward*math.cos(neck)+up*math.sin(neck)
     if neck>.55 {
         for side in ([2]f32{-1,1}) {
-            hip:=pos+down*.62+right*(side*.158)
-            knee:=hip+down*.47+front*(.18+.04*math.sin(t*1.4+side))
-            foot:=knee+down*.47-front*.13
-            rod(hip,knee,.236,white,.Suit)
-            rod(knee,foot,.204,white,.Suit)
-            rod(knee-down*.08,knee+down*.08,.246,steel)
-            rod(foot-front*.09,foot+front*.24,.215,black)
-            rod(foot-down*.13,foot-down*.085,.222,boots ? cyan : gold)
+            // The visor sits forward of the waist. Keep the hip joint below its rim.
+            hip:=pos+down*.62-front*.29+right*(side*.158)
+            knee:=hip+down*.47+front*(.24+.04*math.sin(t*1.4+side))+right*(side*.093)
+            foot:=knee+down*.47+front*.08+right*(side*.12)
+            suit_span(.Leg,hip,knee,1.04)
+            suit_span(.Leg,knee,foot,.94)
+            place(.Boot,foot,right,-down,front)
+            origin=foot
+            ax,ay,az=right,-down,front
+            box({0,-.061,.259},{.154,.017,.007},boots ? cyan : gold)
             if kit[5] {rod(hip+front*.13,hip+front*.13+down*.15,.105,gold)}
         }
     }
@@ -103,17 +96,12 @@ draw_suit :: proc(){
     palm:=home+(target-home)*k
     elbow:=pos-right*.48-up*.62+forward*.36
     wrist=palm-up*.106-forward*.042
-    rod(elbow,wrist,.153,white,.Suit)
+    // End the sleeve under the cuff so it stays clear of the display.
+    suit_span(.Sleeve,elbow,wrist-up*.068+forward*.028,.89)
     held=false
     origin=palm
     ax,ay,az=right,up,forward
-    box({},{.137,.135,.078},white,.Suit)
-    for j in 0..<4 {
-        x:=f32(j)*.032-.05
-        box({x,.078,0},{.029,.056,.046},white,.Suit)
-        box({x,.116-k*.012,.019+k*.016},{.028,.04,.043},steel,.Polymer)
-    }
-    box({.075,.012,.02},{.045,.078,.054},white,.Suit)
+    pose_glove(k)
     if kit[5] && service.stage>0 && service.coupled {
         // The belt driver uses a telescoping head. Cable jobs use split jaws.
         origin=palm+right*.08
@@ -128,8 +116,7 @@ draw_suit :: proc(){
         }
     }
     origin=wrist
-    box({},{.202,.106,.133},steel)
-    box({0,0,-.071},{.175,.083,.012},black)
+    place_here(.Watch)
     for j in 0..<7 {
         box({-.066+.022*f32(j),-.022,-.079},{.015,.009,.006},f32(j)<linalg.length(vel)*.9 ? orange : cyan)
     }

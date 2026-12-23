@@ -58,6 +58,8 @@ update :: proc(dt:f32){
     if service.open {service_step(dt)}
     lighting.objects={}
     shadow_end=3
+    eva_visible=false
+    instance_counts={}
     count=0
     for v in ([3][2]f32{{-1,-1},{3,-1},{-1,3}}){
         emit({v.x,v.y,1,1},forward+(right*v.x*aspect+up*v.y)/1.65,-1-t)
@@ -102,7 +104,10 @@ update :: proc(dt:f32){
         driver.reach=smooth(service.progress*4)
         driver.angle=service.progress*TAU
         work_wrench(&driver,module_target(&service))
-    } else {wrench(power)}
+    } else {
+        wrench_rest()
+        pose_tool()
+    }
     draw_suit()
     shadow_end=count
     visor(best,near)

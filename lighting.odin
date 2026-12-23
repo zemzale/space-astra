@@ -12,6 +12,9 @@ Lighting :: struct {
     objects: [6]Reflector,
     orbit: Orbit,
     beam:[4]f32,
+    camera_x,camera_y:[4]f32,
+    tool,glove,fingers: Eva_Pose,
+    instances: [192]Eva_Pose,
 }
 lighting: Lighting
 light_buffer: wgpu.Buffer
@@ -26,6 +29,7 @@ post_groups: [5]wgpu.BindGroup
 post_sampler: wgpu.Sampler
 
 update_lighting :: proc(){
+    batch_instances()
     lighting.beam={forward.x,forward.y,forward.z,light_on ? 1 : 0}
     dir:=view(lighting.orbit.sun.xyz)
     scale:=.825/max(.01,dir.z)
@@ -129,6 +133,7 @@ draw_shadows :: proc(encoder:wgpu.CommandEncoder){
         wgpu.RenderPassEncoderSetBindGroup(pass,0,shadow_groups[i])
         wgpu.RenderPassEncoderSetVertexBuffer(pass,0,buffer,0,size_of(vertices))
         wgpu.RenderPassEncoderDraw(pass,u32(shadow_end-3),1,3,0)
+        draw_eva(pass)
         wgpu.RenderPassEncoderEnd(pass)
         wgpu.RenderPassEncoderRelease(pass)
     }
