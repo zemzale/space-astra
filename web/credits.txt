@@ -1,0 +1,18 @@
+ASTRA / Third-party credits
+
+Earth Day Map, Earth Clouds and Earth Night Map by Solar System Scope
+https://www.solarsystemscope.com/textures/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The public setup script re-encodes the 8K maps as JPEG and converts clouds and night lights to grayscale.
+
+Blue Metal Plate by Rob Tuytel, Poly Haven (CC0)
+https://polyhaven.com/a/blue_metal_plate
+The game uses the OpenGL normal and roughness maps.
+
+HUD mesh derived from Rajdhani SemiBold by Indian Type Foundry.
+SIL Open Font License 1.1. See Rajdhani-LICENSE.txt in the repository.
+
+Platform and graphics initialization adapted from Odin examples (Unlicense option).
+https://github.com/odin-lang/examples/tree/master/wgpu/glfw-triangle
+https://unlicense.org/

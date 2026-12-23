@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" style="height: 100%">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="data:," />
+        <link rel="author" href="credits.txt" />
+        <title>ASTRA / Orbital Service</title>
+        <style>
+            body {
+                background: #040b15;
+                color: #e7f6ff;
+                font:
+                    16px/1.5 system-ui,
+                    sans-serif;
+            }
+            #startup {
+                position: fixed;
+                inset: 0;
+                z-index: 1;
+                display: grid;
+                place-items: center;
+                overflow: auto;
+                background: radial-gradient(ellipse at 30% 110%, #103650, transparent 65%), #040b15;
+            }
+            #startup[hidden] {
+                display: none;
+            }
+            main {
+                min-width: 0;
+                max-width: 32rem;
+                padding: 2rem;
+            }
+            code {
+                display: block;
+                color: #73ffea;
+                overflow-wrap: anywhere;
+                user-select: all;
+            }
+            small,
+            button {
+                color: #73ffea;
+                font: 13px monospace;
+                letter-spacing: 0.12em;
+            }
+            h1 {
+                font-size: clamp(22px, 4vw, 32px);
+                line-height: 1.2;
+            }
+            p {
+                color: #b5c9db;
+            }
+            button {
+                background: #05101e;
+                border: 1px solid #34747a;
+                padding: 10px 16px;
+                cursor: pointer;
+            }
+        </style>
+    </head>
+    <!-- Texture attribution and licenses in credits.txt -->
+    <body id="body" style="height: 100%; padding: 0; margin: 0; overflow: hidden">
+        <canvas id="wgpu-canvas" style="height: 100%; width: 100%"></canvas>
+        <section id="startup">
+            <main>
+                <small>ASTRA / ORBITAL SERVICE</small>
+                <h1 role="status">Checking graphics support…</h1>
+                <p></p>
+                <div id="linux" hidden>
+                    <p>In Chrome on Linux, copy each address into the address bar and set both experimental flags to Enabled. Then relaunch Chrome.</p>
+                    <code>chrome://flags/#enable-unsafe-webgpu</code>
+                    <code>chrome://flags/#enable-vulkan</code>
+                    <p>If Vulkan still fails under Wayland, quit Chrome completely and start it in X11 mode with this option:</p>
+                    <code>--ozone-platform=x11</code>
+                    <p>Check chrome://gpu for hardware acceleration before trying again.</p>
+                </div>
+                <noscript>Enable JavaScript to play ASTRA.</noscript>
+                <button hidden onclick="location.reload()">TRY AGAIN</button>
+            </main>
+        </section>
+
+        <script type="text/javascript" src="odin.js"></script>
+        <script type="text/javascript" src="wgpu.js"></script>
+        <script type="text/javascript">
+            const panel = document.querySelector("#startup");
+            const title = panel.querySelector("h1");
+            const detail = panel.querySelector("p");
+            let failed = false;
+            function fail(message, advice, error) {
+                if (failed || panel.hidden) return;
+                failed = true;
+                if (error) console.error(error);
+                title.textContent = message;
+                detail.textContent = advice;
+                panel.querySelector("button").hidden = false;
+            }
+
+            function graphicsFailure(message, error) {
+                const linuxChrome = /Linux/.test(navigator.userAgent) &&
+                    /Chrom(e|ium)\//.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+                panel.querySelector("#linux").hidden = !linuxChrome;
+                fail(message, linuxChrome
+                    ? "ASTRA needs hardware-accelerated WebGPU. Try another WebGPU browser or follow these steps."
+                    : "ASTRA needs hardware-accelerated WebGPU. Enable graphics acceleration, update your browser and graphics drivers, then restart. Check chrome://gpu in Chromium or about:support in Firefox.", error);
+            }
+
+            async function start() {
+                if (!window.isSecureContext)
+                    return fail(
+                        "Secure connection required",
+                        "Open ASTRA over HTTPS or use localhost for development.",
+                    );
+                if (!navigator.gpu)
+                    return graphicsFailure("WebGPU is unavailable");
+
+                try {
+                    const adapter = await navigator.gpu.requestAdapter();
+                    if (!adapter) return graphicsFailure("No compatible graphics adapter");
+                    if (adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter)
+                        return graphicsFailure("Only software rendering is available");
+                    // Odin requests its own adapter and default device when it starts.
+                    const device = await adapter.requestDevice();
+                    device.destroy();
+                } catch (error) {
+                    return graphicsFailure("WebGPU could not start", error);
+                }
+
+                title.textContent = "Loading ASTRA…";
+                detail.textContent = "The first download is about 21 MB.";
+                const mem = new WebAssembly.Memory({ initial: 2000, maximum: 65536, shared: false });
+                const memInterface = new odin.WasmMemoryInterface();
+                memInterface.setMemory(mem);
+
+                const wgpuInterface = new odin.WebGPUInterface(memInterface);
+
+                const hint = document.createElement("button");
+                hint.textContent = "CLICK TO ENABLE MOUSE LOOK";
+                hint.style =
+                    "position:fixed;top:5%;left:50%;transform:translateX(-50%);background:#05101e;color:#73ffea;border:1px solid #34747a;padding:10px;font:13px monospace;cursor:pointer";
+                const canvas = document.querySelector("canvas");
+                const wgpu = wgpuInterface.getInterface();
+                const submit = wgpu.wgpuQueueSubmit;
+                wgpu.wgpuQueueSubmit = (...args) => {
+                    submit(...args);
+                    if (failed || panel.hidden) return;
+                    panel.hidden = true;
+                    document.body.append(hint);
+                    bindControls();
+                };
+                const input = (k, d, x = 0, y = 0) => memInterface.exports?.control(k, d, x, y);
+                let sound;
+                function enableSound() {
+                    if (!window.AudioContext) return;
+                    sound ??= new AudioContext();
+                    if (sound.state === "suspended") sound.resume();
+                }
+                const fx = {
+                    play_samples(ptr, count, rate) {
+                        if (!sound || sound.state !== "running") return;
+                        const wave = sound.createBuffer(1, count, rate);
+                        const pcm = new Int16Array(mem.buffer.slice(ptr, ptr + count * 2));
+                        const dst = wave.getChannelData(0);
+                        for (let i = 0; i < count; i++) dst[i] = pcm[i] / 32768;
+                        const src = sound.createBufferSource();
+                        src.buffer = wave;
+                        src.connect(sound.destination);
+                        src.start();
+                    },
+                };
+                function bindControls() {
+                    document.onpointerlockchange = () => (hint.hidden = !!document.pointerLockElement);
+                    onmousedown = (e) => {
+                        enableSound();
+                        if (e.button === 0 && document.pointerLockElement) input(1, 1);
+                    };
+                    onmouseup = (e) => {
+                        if (e.button === 0) input(1, 0);
+                    };
+                    hint.onclick = canvas.onclick = () => canvas.requestPointerLock();
+                    onmousemove = (e) => {
+                        if (document.pointerLockElement) input(0, 0, e.movementX, e.movementY);
+                    };
+                    onkeydown = (e) => {
+                        if (e.repeat) return;
+                        if (e.code === "Space") e.preventDefault();
+                        enableSound();
+                        input(e.keyCode, 1);
+                    };
+                    onkeyup = (e) => input(e.keyCode, 0);
+                    onblur = () => {
+                        for (let k = 0; k < 128; k++) input(k, 0);
+                    };
+                }
+                // Both build scripts target js_wasm32, which uses 4-byte Odin integers.
+                await odin.runWasm("astra.wasm", null, { fx, wgpu }, memInterface, 4);
+                if (!panel.hidden && !failed) {
+                    title.textContent = "Starting graphics…";
+                    detail.textContent = "";
+                }
+            }
+            const startupError = (error) =>
+                fail(
+                    "ASTRA could not start",
+                    "Check your connection and reload. If this keeps happening, check your browser’s WebGPU support and graphics drivers.",
+                    error,
+                );
+            window.addEventListener("unhandledrejection", (event) => startupError(event.reason));
+            window.addEventListener("error", (event) => startupError(event.error));
+            start().catch(startupError);
+        </script>
+    </body>
+</html>
