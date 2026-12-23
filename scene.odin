@@ -160,6 +160,7 @@ satellite :: proc(p:V,i:int,scrap:bool,fixed:=false){
         origin+=ay*lift-ax*(shift*1.52)
     }
     place_here(.Hatch)
+    if linalg.length(camera)<18 {cover_marks(i)}
     for j in 0..<12 {
         angle:=f32(j)*.5235988
         x,z:=.525*math.cos(angle),.525*math.sin(angle)

@@ -3,6 +3,14 @@
 Launch Astra.exe with glfw3.dll and wgpu_native.dll alongside it. Escape exits.
 For browser play, run `python -m http.server 8764 --bind 127.0.0.1 --directory web` and open http://127.0.0.1:8764 in WebGPU-enabled Chrome or Edge. Click to capture the mouse. Escape releases it.
 
+## Pause, settings and saves
+
+Press **P** to pause or resume. The browser also pauses when it loses focus or mouse capture. Use the mouse or arrow keys and Enter to adjust sensitivity, toggle camera shake or select a binding. Press a letter or Space to assign it. Assigning a key already in use swaps the two bindings. **P** cancels a pending assignment. Restore Defaults resets controls and effects without erasing progress.
+
+The 21 actions in the menu can be rebound. **P**, number keys for purchases, Ctrl as a second descent key and the left mouse button for gripping stay fixed. The controls below are the defaults.
+
+The game automatically saves completed jobs, sector, credits, upgrades, priority time and banked bonuses. Reopening starts you at a safe sector entry point. Unfinished repairs, the current flight path and the orbital clock restart. Browser saves use local storage on the current site, so the two domains have separate saves. Windows saves to `astra-profile-v1.dat` in the working directory. If saving is unavailable the pause menu shows a warning.
+
 ## Six degrees of freedom
 
 Move the mouse to pitch and yaw freely, including over the poles. Hold **Q** to roll left or **E** to roll right. Releasing the key stops the spin and keeps your angle. All three thrust axes follow the suit. You can fly upside down, roll during inspection, and line up a fastener from any reachable angle.
@@ -13,9 +21,11 @@ Tap **X** to brake along your current trajectory. Hold **X** to stop without rev
 
 Tap F within five meters for smaller, more precise bursts. You keep your approach velocity, so start braking before you reach the hull. Press **F** again to exit inspection and abandon the current attempt.
 
+The arc under the aiming dot fills as your estimated braking distance approaches the remaining distance to a safe stand-off. Amber warns you to slow down. The estimate assumes a straight approach toward the nearest satellite. Watch for extended solar panels when approaching from the side.
+
 ## First-person wrench controls
 
-Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The center reticle turns amber when you can grip. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
+Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The reticle turns amber and cyan brackets mark the fastener you can grip. Match the AS number on the optical cover to the objective. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
 
 - **Inspect** the lower hull or aft radiator for an amber ring throwing sparks. Pull left until it clicks and the ring turns cyan. Fly around to the open bay on the front.
 - **Repair** the circuit by connecting IN to OUT. Each full left pull turns a relay clockwise by a quarter turn. Release and grip again to turn it further. An incomplete stroke springs back. The coupler does not count toward the turn budget.
@@ -23,7 +33,7 @@ Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s 
 
 ## Suit upgrades
 
-Each completed job pays one credit. Finish within the turn budget or salvage without misses for one extra credit. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. It stays active for the session.
+Each completed job pays one credit. Finish within the turn budget or salvage without misses for one extra credit. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. Installed upgrades are saved automatically.
 
 - **1 / Power wrench / 2 CR** adds a motor with cyan lights. Repairs take half the pull distance. The tool also pre-aligns a relay and widens the salvage window.
 - **2 / Thrusters / 3 CR** increases top speed from 8 to 15 m/s with stronger bursts and brakes. Inspection keeps small directional bursts and gains stronger braking.
@@ -40,7 +50,7 @@ Two repair jobs per sector need a core replacement. After tightening the coupler
 
 After the first job in each sector, Control offers one optional priority assignment. Follow the orange SOS ring. Retrieve a recorder with **R** before salvaging the beacon wreck, match a runaway array by holding **M** within 3 m during inspection or using magnetic boots, intercept a drifting hull, or restore power before eclipse. The priority window lasts up to 210 simulation seconds. A missed window leaves the ordinary job available.
 
-Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Bonuses carry between sectors for this session. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second. Brake early when approaching the arrays.
+Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Uncollected bonuses carry between sectors. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second. Brake early when approaching the arrays.
 
 ## Orbit
 

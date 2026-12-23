@@ -100,7 +100,10 @@ fn film(x:vec3f)->vec3f{
     let vignette=1.-.16*smoothstep(.19,1.04,length(p));
     let linear=max(pixel.rgb,vec3f(0.));
     let base=mix(sqrt(linear),film(linear),clamp(pixel.a,0.,1.));
-    let optics=flare(p,s)*v.visible+.17*bloom/sqrt(bloom+.012);
+    let sunrise=sun.w*v.visible;
+    let glare=vec3f(1.,.69,.34)*sunrise*(.42*exp(-length(p-s)*5.)+
+               .19*exp(-abs(p.y-s.y)*92.-abs(p.x-s.x)*2.8));
+    let optics=glare+flare(p,s)*v.visible+.17*bloom/sqrt(bloom+.012);
     let noise=fract(52.982*fract(dot(v.pos.xy,vec2f(.06711,.005837))));
     let rim=length((v.uv-.5)*vec2f(1.43,1.67));
     let glass=smoothstep(.69,1.05,rim);

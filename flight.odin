@@ -19,8 +19,9 @@ rotate_suit :: proc(yaw,pitch,bank:f32){
     right=linalg.cross(up,forward)
 }
 look :: proc(x,y:f32){
-    neck=clamp(neck+y*LOOK_GAIN,-.45,1.42)
-    rotate_suit(x*LOOK_GAIN,-y*LOOK_GAIN,0)
+    gain:=f32(sensitivity)*.01*LOOK_GAIN
+    neck=clamp(neck+y*gain,-.45,1.42)
+    rotate_suit(x*gain,-y*gain,0)
 }
 
 roll_suit :: proc(dt:f32){
@@ -127,6 +128,7 @@ fly :: proc(dt:f32){
 // The glove lags the accelerating suit, then settles as it coasts.
 glove_lag :: proc()->V {
     shake:=V{math.sin(95*t),math.cos(78*t),0}*(impact*.034)
+    if !shake_enabled {shake={}}
     if pack.age>.55 {return shake}
     spring:=math.sin(20*pack.age)*math.exp(-10*pack.age)
     return shake-view(pack.impulse)*V{.026,.026,.057}*spring

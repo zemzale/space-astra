@@ -41,8 +41,9 @@ draw_service :: proc(){
     label(41,66,count,bonus(s^) ? cyan : MUTED,1.78)
     rect(2*cx-232,22,208,70,PANEL)
     label(2*cx-220,34,"EVA",cyan,1.8)
-    label(2*cx-104,34,"F EXIT",white,1.8)
+    label(2*cx-135,34,fmt.tprintf("%s EXIT",key_name('F')),white,1.7)
     motion_hud(2*cx-220,65)
+    objective(s)
     if s.stage>0 && s.coupled && !s.retracting {module_hud(s);return}
     if s.solved {
         centered(628,bonus(s^) ? "PERFECT  /  +2 CR" : "COMPLETE  /  +1 CR",cyan)
@@ -54,6 +55,9 @@ draw_service :: proc(){
         arc(UV{cx,360},2,2,0,TAU,white,10)
     }
     f:=tool_frame(s)
+    if s.selected>=0 && !s.gripping && !s.retracting {
+        highlight_part(work_point(f,tool_point(s,s.selected),BOLT_Z),.083)
+    }
     normal:=linalg.dot(pos-f.p,f.z)-BOLT_Z
     if repair && s.coupled && hatch[s.job]>=.99 && normal>.55 {
         for sign in ([2]f32{-1,1}){
@@ -66,25 +70,29 @@ draw_service :: proc(){
         }
     }
     if s.gripping {
-        if repair {centered(644,"PULL LEFT  /  A  UNTIL IT CLICKS",orange)}
+        if repair {centered(644,fmt.tprintf("PULL LEFT  /  %s  UNTIL IT CLICKS",key_name('A')),orange)}
         else if on_target(s^) {centered(644,"RELEASE NOW",cyan)}
-        else if s.angle>s.goal {centered(644,"EASE BACK LEFT  /  A",orange)}
-        else {centered(644,"PULL RIGHT  /  D  INTO THE ARC",orange)}
+        else if s.angle>s.goal {centered(644,fmt.tprintf("EASE BACK LEFT  /  %s",key_name('A')),orange)}
+        else {centered(644,fmt.tprintf("PULL RIGHT  /  %s  INTO THE ARC",key_name('D')),orange)}
     } else if s.retracting {
         if !s.hit {centered(644,"RESEAT WRENCH",FAULT)}
         else if s.selected==FEED {centered(644,"POWER RESTORED  /  BAY OPENING",cyan)}
     } else {
         hint:="FIND THE SPARKING COUPLER"
+        if !s.coupled && normal<.12 {
+            hint=feed_site(s.job)==2 ? "FLY BEHIND THE SATELLITE" : "CIRCLE UNDER THE HULL"
+        }
         color:=orange
         if s.coupled {
             hint=repair ? "FIND THE OPEN RELAY BAY" : "FIND THE AMBER CLAMP"
+            if normal<.12 {hint="CIRCLE TO THE FRONT BAY"}
             if hatch[s.job]<.99 {hint="BAY OPENING"}
         }
         if s.selected>=0 {
             color=cyan
             hint=repair ? "CONNECT IN TO OUT" : "RELEASE IN THE LIT ARC"
             if !s.coupled {hint="TIGHTEN THE COUPLER"}
-            centered(667,"HOLD LMB OR R TO GRIP",white)
+            centered(667,fmt.tprintf("HOLD LMB OR %s TO GRIP",key_name('R')),white)
         } else {
             delta:=f.p+f.z*BOLT_Z-pos
             if !repair {delta=work_point(f,socket(false,s.clamps),BOLT_Z)-pos}
@@ -109,9 +117,9 @@ draw_service :: proc(){
                 else if !s.coupled {hint="AIM AT THE FLASHING COUPLER"}
             }
             if linalg.length(vel)>GRIP_SPEED && linalg.length(hull)<3.5 {
-                hint="X  /  BRAKE TO GRIP THE BOLT"
+                hint=fmt.tprintf("%s  /  BRAKE TO GRIP THE BOLT",key_name('X'))
             }
-            if help || completed==0 {centered(667,"WASD   SPACE UP   C DOWN   Q/E ROLL   X BRAKE",white)}
+            if help || completed==0 {centered(667,fmt.tprintf("%s UP  %s DOWN  %s/%s ROLL  %s BRAKE",key_name(' '),key_name('C'),key_name('Q'),key_name('E'),key_name('X')),white)}
         }
         centered(625,hint,color)
     }

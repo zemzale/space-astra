@@ -1,5 +1,6 @@
 package astra
 import "core:math"
+import "core:fmt"
 import "core:math/linalg"
 
 tasks := [7]string{"","UNSCREW ACCESS PANEL","EXTRACT DAMAGED CORE","INSERT NEW CORE","PICK UP CABLE","CONNECT CABLE","RECOVER FLIGHT RECORDER"}
@@ -85,7 +86,8 @@ module_hud :: proc(s:^Service){
     marker(module_target(s),"",orange)
     centered(625,tasks[s.stage],orange)
     if module_ready(s) {
-        centered(667,kit[5] ? "HOLD R  /  BELT TOOL" : "HOLD R  /  SERVICE",cyan)
+        highlight_part(module_target(s),.10)
+        centered(667,fmt.tprintf("HOLD %s  /  %s",key_name('R'),kit[5] ? "BELT TOOL" : "SERVICE"),cyan)
         arc({cx,360},22,4,-1.57,TAU*s.progress,cyan)
     } else {centered(667,"FACE FRONT BAY  /  AIM AT RING  /  BRAKE",white)}
 }
