@@ -52,9 +52,8 @@ visor :: proc(best:int,d:f32){
         else {marker(dock,fmt.tprintf("BASE %d M",int(r)),dispatch_paid>0 ? orange : MUTED)}
         if best>=0 && d<40 {
             closing:=linalg.dot(vel,(jobs[best]-pos)/max(d,.001))
-            warn:=closing>.1 && stopping_distance(linalg.length(vel),closing,boost)>=d-2.2
-            label(cx*2-231,98,fmt.tprintf("CLOSING %d CM/S",int(closing*100)),warn ? orange : white,1.68)
-            approach_gauge(cx,d,closing)
+            if bubble>=0 {label(cx*2-231,98,fmt.tprintf("LOCKED TO AS-%02d",bubble+1),cyan,1.68)}
+            else {label(cx*2-231,98,fmt.tprintf("CLOSING %d CM/S",int(closing*100)),white,1.68)}
         }
         if help {centered(210,fmt.tprintf("%s BOOTS / %s SCAN / %s LIGHT / %s TETHER / %s STABILIZE",key_name('B'),key_name('V'),key_name('L'),key_name('T'),key_name('G')),cyan)}
     }

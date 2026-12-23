@@ -4,30 +4,6 @@ import "core:math"
 import "core:math/linalg"
 import "core:fmt"
 
-// Predict travel along the approach axis with one pulse of reaction time.
-// Each subsequent brake impulse reduces speed by a fixed amount.
-stopping_distance :: proc(speed,closing:f32,upgraded:bool)->f32 {
-    if speed<=0 || closing<=0 {return 0}
-    dv:f32=upgraded ? 1.5 : .98
-    n:=math.ceil(speed/dv)
-    return PULSE_INTERVAL*closing*(n-dv*n*(n-1)/(2*speed))
-}
-
-approach_gauge :: proc(cx,d,closing:f32){
-    if closing<.1 {return}
-    stop:=stopping_distance(linalg.length(vel),closing,boost)
-    room:=max(.01,d-2.2)
-    fraction:=clamp(stop/room,0,1)
-    color:=fraction>.65 ? orange : cyan
-    arc({cx,360},22,2,math.PI*.25,math.PI*.5,MUTED,24)
-    arc({cx,360},22,3,math.PI*.25,math.PI*.5*fraction,color,24)
-    if stop>=room {
-        centered(402,fmt.tprintf("%s  /  BRAKE NOW",key_name('X')),orange)
-    } else if fraction>.4 {
-        centered(402,fmt.tprintf("BRAKE IN %d M",int(math.ceil(room-stop))),color)
-    }
-}
-
 // Ring follows the selected socket, rather than the centre of the screen.
 highlight_part :: proc(point:V,radius:f32){
     v:=view(point-pos)

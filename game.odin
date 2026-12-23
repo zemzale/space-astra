@@ -170,7 +170,10 @@ update :: proc(dt:f32){
     upgrade_feedback()
     fade:=help ? f32(1) : 1-smooth((t-26)/6)
     if fade<=0 || (!help && completed>0) {return}
-    if cx>=480 {
+    if bubble>=0 {
+        centered(cx>=480 ? 637 : 588,fmt.tprintf("%s/%s IN/OUT  %s/%s AROUND  %s/%s OVER",key_name('W'),key_name('S'),key_name('A'),key_name('D'),key_name(' '),key_name('C')),white*fade)
+        if cx>=480 {centered(670,fmt.tprintf("RELEASE TO HOLD   %s/%s ROLL   %s INSPECT",key_name('Q'),key_name('E'),key_name('F')),cyan*fade)}
+    } else if cx>=480 {
         centered(637,fmt.tprintf("%s%s%s%s THRUST   %s UP   %s DOWN   %s BRAKE",key_name('W'),key_name('A'),key_name('S'),key_name('D'),key_name(' '),key_name('C'),key_name('X')),white*fade)
         centered(670,fmt.tprintf("MOUSE LOOK   %s/%s ROLL   %s INSPECT",key_name('Q'),key_name('E'),key_name('F')),cyan*fade)
     } else {

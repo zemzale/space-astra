@@ -19,13 +19,23 @@ Tap WASD for a short thruster burst, **Space** to rise or **C** to descend. Ctrl
 
 Tap **X** to brake along your current trajectory. Hold **X** to stop without reversing. The upper right display shows speed relative to the satellites. The dot shows your drift direction relative to the visor. A hollow dot means you are drifting backward.
 
-Tap F within five meters for smaller, more precise bursts. You keep your approach velocity, so start braking before you reach the hull. Press **F** again to exit inspection and abandon the current attempt.
+Press **F** within five meters to inspect. Press **F** again to exit inspection and abandon the current attempt.
 
-The arc under the aiming dot fills as your estimated braking distance approaches the remaining distance to a safe stand-off. Amber warns you to slow down. The estimate assumes a straight approach toward the nearest satellite. Watch for extended solar panels when approaching from the side.
+### Local control near a satellite
+
+Within 12 m of an open job the suit switches to local control and brakes your approach for you. The upper right display shows **LOCKED TO AS-xx**. You now move relative to the satellite and are carried along with its drift and tumble.
+
+- **W / S** fly toward or away from where you look.
+- **A / D** circle around the satellite and **Space / C** circle over and under it. Your view turns with you, so the hull stays in sight. If you look away from the satellite these keys strafe instead.
+- Release the keys to hold position. Movement gets slower and finer near the hull.
+
+Fly past 13 m to return to free flight. The runaway array priority job still spins under you until you match its roll. Local control pauses next to the workshop, and while a tether is attached to another satellite.
+
+Watch for extended solar panels when approaching from the side.
 
 ## First-person wrench controls
 
-Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The reticle turns amber and cyan brackets mark the fastener you can grip. Match the AS number on the optical cover to the objective. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
+Approach the exposed side of a fastener within 1.65 meters and hold still (0.55 m/s or less). The reticle turns amber and cyan brackets mark the fastener you can grip. Match the AS number on the optical cover to the objective. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
 
 - **Inspect** the lower hull or aft radiator for an amber ring throwing sparks. Pull left until it clicks and the ring turns cyan. Fly around to the open bay on the front.
 - **Repair** the circuit by connecting IN to OUT. Each full left pull turns a relay clockwise by a quarter turn. Release and grip again to turn it further. An incomplete stroke springs back. The coupler does not count toward the turn budget.
@@ -36,12 +46,12 @@ Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s 
 Each completed job pays one credit. Finish within the turn budget or salvage without misses for one extra credit. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. Installed upgrades are saved automatically.
 
 - **1 / Power wrench / 2 CR** adds a motor with cyan lights. Repairs take half the pull distance. The tool also pre-aligns a relay and widens the salvage window.
-- **2 / Thrusters / 3 CR** increases top speed from 8 to 15 m/s with stronger bursts and brakes. Inspection keeps small directional bursts and gains stronger braking.
+- **2 / Thrusters / 3 CR** increases top speed from 8 to 15 m/s with stronger bursts and brakes. Local control is 40 percent faster.
 - **3 / Magnetic boots / 2 CR**. Press **B** within 2.6 m to lock to the hull. Press again to leave.
 - **4 / Scanner / 2 CR**. Toggle **V** during inspection to locate the active work site through the hull.
 - **5 / Floodlight / 2 CR**. Toggle **L** to illuminate the area in front of the visor.
 - **6 / Tether / 3 CR**. Press **T** within 35 m of a target. Release thrust to reel in, hold **X** to brake, or press T again to disconnect.
-- **7 / Stabilizer / 3 CR**. Toggle **G** to brake automatically when you release thrust.
+- **7 / Stabilizer / 3 CR**. Toggle **G** to brake automatically when you release thrust in free flight.
 - **8 / Tool belt / 4 CR**. The driver and cable jaws halve the time needed for core and cable work.
 
 ## Field work and dispatch
@@ -50,7 +60,7 @@ Two repair jobs per sector need a core replacement. After tightening the coupler
 
 After the first job in each sector, Control offers one optional priority assignment. Follow the orange SOS ring. Retrieve a recorder with **R** before salvaging the beacon wreck, match a runaway array by holding **M** within 3 m during inspection or using magnetic boots, intercept a drifting hull, or restore power before eclipse. The priority window lasts up to 210 simulation seconds. A missed window leaves the ordinary job available.
 
-Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Uncollected bonuses carry between sectors. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second. Brake early when approaching the arrays.
+Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Uncollected bonuses carry between sectors. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second.
 
 ## Orbit
 

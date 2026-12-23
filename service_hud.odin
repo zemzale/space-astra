@@ -117,7 +117,7 @@ draw_service :: proc(){
                 else if !s.coupled {hint="AIM AT THE FLASHING COUPLER"}
             }
             if linalg.length(vel)>GRIP_SPEED && linalg.length(hull)<3.5 {
-                hint=fmt.tprintf("%s  /  BRAKE TO GRIP THE BOLT",key_name('X'))
+                hint="HOLD STILL TO GRIP THE BOLT"
             }
             if help || completed==0 {centered(667,fmt.tprintf("%s UP  %s DOWN  %s/%s ROLL  %s BRAKE",key_name(' '),key_name('C'),key_name('Q'),key_name('E'),key_name('X')),white)}
         }

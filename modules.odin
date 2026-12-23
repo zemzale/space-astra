@@ -89,5 +89,5 @@ module_hud :: proc(s:^Service){
         highlight_part(module_target(s),.10)
         centered(667,fmt.tprintf("HOLD %s  /  %s",key_name('R'),kit[5] ? "BELT TOOL" : "SERVICE"),cyan)
         arc({cx,360},22,4,-1.57,TAU*s.progress,cyan)
-    } else {centered(667,"FACE FRONT BAY  /  AIM AT RING  /  BRAKE",white)}
+    } else {centered(667,"FACE FRONT BAY  /  AIM AT RING  /  HOLD STILL",white)}
 }

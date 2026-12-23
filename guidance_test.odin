@@ -2,24 +2,6 @@
 package astra
 
 import "core:testing"
-import "core:math"
-
-@(test)
-brake_prediction :: proc(test:^testing.T){
-    for upgraded in ([2]bool{false,true}) {
-        for speed in ([6]f32{.12,.98,1.5,3.8,8,15}) {
-            v:=V{0,0,speed}
-            distance:f32
-            for _ in 0..<24 {
-                distance+=v.z*PULSE_INTERVAL
-                v+=jet_impulse(v,{},true,false,upgraded)
-            }
-            testing.expect(test,math.abs(stopping_distance(speed,speed,upgraded)-distance)<.0001)
-            testing.expect(test,stopping_distance(speed,-speed,upgraded)==0)
-            testing.expect(test,math.abs(stopping_distance(speed,speed*.5,upgraded)-distance*.5)<.0001)
-        }
-    }
-}
 
 @(test)
 profile_validation :: proc(test:^testing.T){

@@ -53,33 +53,35 @@ pack:Pack
 
 // Impulses are changes in velocity in the local orbital frame. Turning
 // the visor changes the next firing direction, never the existing drift.
-jet_impulse :: proc(v,command:V,braking,precision,upgraded:bool)->V {
+jet_impulse :: proc(v,command:V,braking,upgraded:bool)->V {
     speed:=linalg.length(v)
     if braking {
         // Match the remaining speed on the last pulse, without reversing.
         dv:f32=upgraded ? 1.5 : .98
-        if precision && speed<=1.5 {dv=upgraded ? .45 : .30}
         if speed<=dv {return -v}
         return -v*(dv/speed)
     }
     if command==(V{}) {return {}}
-    dv:f32=precision ? .14 : (upgraded ? .88 : .54)
-    limit:f32=precision ? 1.5 : (upgraded ? 15 : 8)
+    dv:f32=upgraded ? .88 : .54
+    limit:f32=upgraded ? 15 : 8
     next:=v+linalg.normalize(command)*dv
-    // Limit powered acceleration only. Changing modes cannot shed speed.
+    // Limit powered acceleration only. Thrusting cannot shed speed.
     ceiling:=max(speed,limit)
     if linalg.length(next)>ceiling {next=linalg.normalize(next)*ceiling}
     return next-v
 }
 
+clear_hulls :: proc(){
+    for p,i in jobs {
+        if !done[i] && linalg.length(pos-p)<5.5 {avoid_satellite(i)}
+    }
+}
 coast :: proc(dt:f32){
     // Short substeps keep a boosted suit from tunneling through a panel.
     steps:=1+int(linalg.length(vel)*dt/.19)
     for _ in 0..<steps {
         pos+=vel*(dt/f32(steps))
-        for p,i in jobs {
-            if !done[i] && linalg.length(pos-p)<5.5 {avoid_satellite(i)}
-        }
+        clear_hulls()
     }
 }
 
@@ -99,7 +101,14 @@ fly :: proc(dt:f32){
     strafe:=f32(int(pressed('D') && !pack.wrench_right)-int(pressed('A') && !pack.wrench_left))
     brake:=pressed(BRAKE)
     vertical:=f32(int(pressed(ASCEND))-int(descending()))
-    command:=forward*axis_input('W','S')+right*strafe+up*vertical
+    ahead:=axis_input('W','S')
+    command:=forward*ahead+right*strafe+up*vertical
+    // An idle tether reels the suit in, so leave its velocity alone.
+    reeling:=tethered && !brake && command==(V{})
+    if bubble>=0 && !gripping && !reeling {
+        bubble_fly(ahead,strafe,vertical,brake,dt)
+        return
+    }
     if gripping || (!brake && command==(V{})) {
         pack.cooldown=0
         coast(dt)
@@ -114,7 +123,7 @@ fly :: proc(dt:f32){
     remaining:=min(dt,-pack.cooldown)
     if remaining<dt {coast(dt-remaining)}
     pack.cooldown+=PULSE_INTERVAL
-    impulse:=jet_impulse(vel,command,brake,service.open,boost)
+    impulse:=jet_impulse(vel,command,brake,boost)
     if linalg.length(impulse)>.00001 {
         vel+=impulse
         pack.impulse=impulse
@@ -139,7 +148,8 @@ motion_hud :: proc(x,y:f32){
     cm:=int(speed*100+.5)
     firing:=pack.age<PULSE_INTERVAL && pack.impulse!=(V{})
     mode:=cm==0 ? "STILL" : "DRIFT"
-    if firing {mode=pack.braking ? "BRAKE" : "THRUST"}
+    if bubble>=0 {mode=cm==0 ? "HOLD" : (orbiting ? "ORBIT" : "MOVE")}
+    else if firing {mode=pack.braking ? "BRAKE" : "THRUST"}
     color:=firing && pack.braking ? orange : cyan
     if service.gripping {mode="GRIP"}
     label(x,y,mode,color,1.66)

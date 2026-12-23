@@ -25,6 +25,7 @@ transmit :: proc(msg:string){
 }
 reset_dispatch :: proc(){
     dispatch=0
+    bubble= -1
     dock=pos-right*11+forward*5
     spin=0
     recorder=false
@@ -104,12 +105,12 @@ eva_step :: proc(dt:f32){
             transmit("CONTROL  /  PRIORITY BONUS PAID")
         }
     }
-    if docked {return}
+    if docked {bubble= -1;return}
     suit_clearance(dock,2.1)
     best,d:=nearest()
     if service.open {best=service.job;d=linalg.length(pos-jobs[best]);shop=false}
     matching=false
-    if best<0 {boots=false;tethered=false;return}
+    if best<0 {boots=false;tethered=false;bubble= -1;return}
     if boots && done[anchor] {boots=false}
     if tethered && done[rope] {tethered=false}
     if taps['B'] && kit[0] {
@@ -132,17 +133,12 @@ eva_step :: proc(dt:f32){
     matching=service.open && service.job==3 && dispatch==2 && pressed('M') && d<3
     if boots || matching {
         j:=boots ? anchor : best
-        f:=mount(j)
-        // Follow the same angular displacement as the bus, including the visor.
-        a:=roll(j)-previous_roll[j]
         if matching {vel={}}
-        offset:=pos-f.p
-        pos=f.p+rotate_axis(offset,f.z,-a)
-        forward=linalg.normalize(rotate_axis(forward,f.z,-a))
-        up=linalg.normalize(linalg.cross(forward,rotate_axis(right,f.z,-a)))
-        right=linalg.cross(up,forward)
+        bubble= -1
+        follow_roll(j,1)
         return
     }
+    bubble_step(best,d,dt)
     idle:= !pressed('W') && !pressed('S') && !pressed('A') && !pressed('D') && !pressed(ASCEND) && !descending()
     if tethered {
         delta:=jobs[rope]-pos
