@@ -2,45 +2,54 @@ package astra
 
 import "core:math"
 
-Cue :: enum {Connect,Turn,Link,Miss,Done,Back,Ratchet,Jet,Breath,Contact,Creak}
+Cue :: enum {Connect,Turn,Link,Miss,Done,Back,Ratchet,Breath,Contact,Creak}
 RATE :: 22050
 SAMPLES :: RATE/3
-// Static buffers keep Windows asynchronous playback valid until the next cue.
-Wave :: struct #packed {
-    riff:[4]u8, length:u32, wave_fmt:[8]u8, fmt_size:u32,
-    encoding,channels:u16, rate,bytes_per_second:u32, alignment,bits:u16,
-    data:[4]u8, bytes:u32, samples:[SAMPLES]i16,
-}
+Wave :: struct {ready:bool, samples:[SAMPLES]i16}
 sounds:[Cue]Wave
 
 when ODIN_OS==.JS {
     foreign import fx "fx"
     foreign fx {
         play_samples :: proc "contextless" (src:rawptr,count,rate:i32) ---
-    }
-} else {
-    foreign import winmm "system:winmm.lib"
-    foreign winmm {
-        PlaySoundA :: proc "system" (sound:rawptr,module:rawptr,flags:u32)->b32 ---
+        play_jet :: proc "contextless" () ---
     }
 }
+
+// Call every frame while thrusting. The players swell the sound in, and fade
+// it out shortly after the calls stop.
+sound_jet :: proc(){
+    if state.device==nil {return}
+    when ODIN_OS!=.JS {when SMOKE {return}}
+    when ODIN_OS==.JS {play_jet()}
+    else {hold_jet()}
+}
+
+Gas :: struct {seed:u32, rumble,low,body,high:f32}
+// Endless rush of gas, generated live because a recorded loop is easy to hear.
+// The Gas worklet in web/index.html is the browser version. Keep them matched.
+gas_sample :: proc "contextless" (g:^Gas)->f32 {
+    g.seed=g.seed*1664525+1013904223
+    noise:=f32(g.seed>>16)/32768-1
+    g.rumble+=(noise-g.rumble)*.06
+    g.low+=(noise-g.low)*.24
+    g.body+=(g.low-g.body)*.24
+    g.high+=(noise-g.high)*.5
+    return ((g.body-g.rumble)*2.8+(g.high-g.low)*.3)*1900
+}
+
 play_cue :: proc(c:Cue){
     if state.device==nil {return}
     when ODIN_OS!=.JS {when SMOKE {return}}
     wave:=&sounds[c]
-    if wave.rate==0 {
-        wave^={
-            riff={'R','I','F','F'},length=size_of(Wave)-8,
-            wave_fmt={'W','A','V','E','f','m','t',' '},fmt_size=16,
-            encoding=1,channels=1,rate=RATE,bytes_per_second=RATE*2,
-            alignment=2,bits=16,data={'d','a','t','a'},bytes=SAMPLES*2,
-        }
+    if !wave.ready {
+        wave.ready=true
         notes:=[Cue][3]f32{
             .Connect={440,660,0},.Turn={196,0,0},.Link={660,880,0},
-            .Miss={196,130,0},.Done={523,659,988},.Back={392,262,0},.Ratchet={},.Jet={},.Breath={},.Contact={},.Creak={},
+            .Miss={196,130,0},.Done={523,659,988},.Back={392,262,0},.Ratchet={},.Breath={},.Contact={},.Creak={},
         }
         seed:u32=1709
-        low,high:f32
+        low:f32
         for &sample,i in wave.samples {
             seconds:=f32(i)/RATE
             value:f32
@@ -58,17 +67,6 @@ play_cue :: proc(c:Cue){
                 if c==.Contact {value=(low*3+math.sin(395*seconds))*math.exp(-seconds*15)}
                 if c==.Creak {value=e*.12*math.sin(710*seconds+3*math.sin(seconds*48))}
             }
-            if c==.Jet {
-                // Short, filtered gas hiss and the valve click conducted
-                // through the suit. Fade before the next firing.
-                seed=seed*1664525+1013904223
-                noise:=f32(seed>>16)/32768-1
-                low+=(noise-low)*.046
-                high+=(noise-high)*.42
-                envelope:=min(1,seconds*460)*math.exp(-seconds*22)*clamp((.15-seconds)*32,0,1)
-                value=envelope*((high-low)*1.58+.33*math.sin(677*seconds))+
-                       noise*.74*math.exp(-seconds*410)
-            }
             if c==.Ratchet || c==.Turn {
                 // Short pawl impact with two differently damped steel resonances.
                 chatter:=math.sin(2341*seconds+7*math.sin(14867*seconds))
@@ -79,5 +77,5 @@ play_cue :: proc(c:Cue){
         }
     }
     when ODIN_OS==.JS {play_samples(&wave.samples[0],SAMPLES,RATE)}
-    else {PlaySoundA(wave,nil,7)}
+    else {play_wave(wave)}
 }
