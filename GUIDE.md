@@ -1,6 +1,6 @@
 # ASTRA
 
-Launch Astra.exe with glfw3.dll and wgpu_native.dll alongside it. Escape exits.
+Launch Astra.exe with glfw3.dll and wgpu_native.dll alongside it. Escape exits. On Linux, run `./astra`.
 For browser play, run `python -m http.server 8764 --bind 127.0.0.1 --directory web` and open http://127.0.0.1:8764 in WebGPU-enabled Chrome or Edge. Click to capture the mouse. Escape releases it.
 
 ## Pause, settings and saves
@@ -77,7 +77,19 @@ With the build prerequisites below, Node.js and access to the Cloudflare project
 
 Before building, run `python -m pip install Pillow` and `python prepare_assets.py` from the project directory. The script downloads Earth maps. Existing files are preserved. See [asset credits](web/credits.txt). For Windows, supply the matching GLFW and wgpu-native DLLs separately.
 
-Built with Odin dev-2026-12 and vendor:wgpu. The native build uses wgpu-native v29.0.1.1 shared libraries installed under Odin's vendor/wgpu/lib. Run build.bat for Windows and build_web.bat for WebAssembly. Run `odin test . -define:WGPU_SHARED=true` to check progression.
+Built with Odin dev-2026-12 and vendor:wgpu. The native build uses wgpu-native v29.0.1.1 shared libraries installed under Odin's vendor/wgpu/lib. Run build.bat for Windows, build.sh for Linux, and build_web.bat or build_web.sh for WebAssembly. Run `odin test . -define:WGPU_SHARED=true` to check progression. On Linux, leave out the define.
+
+On Linux, install GLFW 3 (`sudo apt install libglfw3-dev` on Debian and Ubuntu), clang and a Vulkan driver. Then add two libraries to Odin once per Odin install. This example is for x86-64:
+
+```sh
+ODIN_ROOT="$(odin root)"
+WGPU=wgpu-linux-x86_64-release
+curl -fLO "https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/$WGPU.zip"
+unzip "$WGPU.zip" -d "$ODIN_ROOT/vendor/wgpu/lib/$WGPU"
+"$ODIN_ROOT/vendor/miniaudio/src/build_miniaudio.sh"
+```
+
+wgpu-native and miniaudio are linked into the `astra` binary, so running it only needs GLFW and a Vulkan driver.
 
 The platform and GPU setup adapts the Odin examples project (wgpu/glfw-triangle). Browser runtime files come from Odin. The HUD uses triangulated Rajdhani SemiBold glyphs, see Rajdhani-LICENSE.txt.
 

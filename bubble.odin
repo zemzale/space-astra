@@ -88,12 +88,12 @@ bubble_fly :: proc(ahead,strafe,vertical:f32,brake:bool,dt:f32){
     // Fire visible jets only while the suit is really changing speed.
     change:=target-vel
     size:=linalg.length(change)
+    if !idle || size>.15 {sound_jet()}
     if size>.15 && pack.cooldown<=0 {
         pack.cooldown=PULSE_INTERVAL
         pack.impulse=change*min(1,.54/size)
         pack.age=0
         pack.braking=idle
-        play_cue(.Jet)
     }
     steps:=1+int(max(dt/.02,linalg.length(vel)*dt/.19))
     h:=dt/f32(steps)

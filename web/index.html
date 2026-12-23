@@ -148,10 +148,42 @@
                     bindControls();
                 };
                 const input = (k, d, x = 0, y = 0) => memInterface.exports?.control(k, d, x, y);
-                let sound;
+                let sound, jet;
+                // Endless thruster noise. Matches gas_sample in audio.odin, with the
+                // filters adjusted from 22050 Hz to the browser's sample rate.
+                const gasWorklet = `registerProcessor("gas", class extends AudioWorkletProcessor {
+                    rumble = 0; low = 0; body = 0; high = 0;
+                    process(_, [[out]]) {
+                        const k = (v) => 1 - (1 - v) ** (22050 / sampleRate);
+                        const a = k(0.06), b = k(0.24), c = k(0.5);
+                        const level = Math.sqrt(sampleRate / 22050) * 1900 / 32768;
+                        for (let i = 0; i < out.length; i++) {
+                            const noise = Math.random() * 2 - 1;
+                            this.rumble += (noise - this.rumble) * a;
+                            this.low += (noise - this.low) * b;
+                            this.body += (this.low - this.body) * b;
+                            this.high += (noise - this.high) * c;
+                            out[i] = ((this.body - this.rumble) * 2.8 + (this.high - this.low) * 0.3) * level;
+                        }
+                        return true;
+                    }
+                });`;
+                async function startGas() {
+                    const url = URL.createObjectURL(new Blob([gasWorklet], { type: "text/javascript" }));
+                    await sound.audioWorklet.addModule(url);
+                    URL.revokeObjectURL(url);
+                    const gas = new AudioWorkletNode(sound, "gas", { numberOfInputs: 0, outputChannelCount: [1] });
+                    const gain = sound.createGain();
+                    gain.gain.value = 0;
+                    gas.connect(gain).connect(sound.destination);
+                    jet = gain;
+                }
                 function enableSound() {
                     if (!window.AudioContext) return;
-                    sound ??= new AudioContext();
+                    if (!sound) {
+                        sound = new AudioContext();
+                        startGas().catch((error) => console.warn("No thruster sound", error));
+                    }
                     if (sound.state === "suspended") sound.resume();
                 }
                 const fx = {
@@ -179,6 +211,14 @@
                         src.buffer = wave;
                         src.connect(sound.destination);
                         src.start();
+                    },
+                    play_jet() {
+                        if (!jet || sound.state !== "running") return;
+                        // Swell now, then fade unless the next frame extends it.
+                        const now = sound.currentTime;
+                        jet.gain.cancelScheduledValues(now);
+                        jet.gain.setTargetAtTime(1, now, 0.07);
+                        jet.gain.setTargetAtTime(0, now + 0.12, 0.09);
                     },
                 };
                 function bindControls() {
