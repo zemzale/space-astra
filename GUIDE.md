@@ -48,6 +48,11 @@ The view starts over Europe just before sunrise. The orbit runs in real time by 
 
 The simulation uses a circular orbit at 420 km with a 51.6° inclination. One revolution takes about 93 minutes at 1×, 18 minutes 34 seconds at 5×, 4 minutes 38 seconds at 20×, or 93 seconds at 60×. The planet rotates under the orbital plane, so the ground track changes each revolution. The Sun and starfield are fixed in the inertial frame. The Sun angle and the starting point are chosen for the opening scene. Satellites and suit movement share the same local orbital reference frame.
 
+## Publishing to Cloudflare Pages
+
+ASTRA uses direct uploads. GitHub pushes do not update the live game.
+With the build prerequisites below, Node.js and access to the Cloudflare project, run `.\deploy-pages.cmd` from PowerShell in the project folder. This rebuilds locally and publishes the contents of `web/` to production on both [space-astra.pages.dev](https://space-astra.pages.dev/) and [astra.zemzale.com](https://astra.zemzale.com/). Local changes are included even if uncommitted.
+
 ## Development
 
 Before building, run `python -m pip install Pillow` and `python prepare_assets.py` from the project directory. The script downloads Earth maps. Existing files are preserved. See [asset credits](web/credits.txt). For Windows, supply the matching GLFW and wgpu-native DLLs separately.
