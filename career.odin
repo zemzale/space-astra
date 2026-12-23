@@ -6,7 +6,7 @@ import "core:math/linalg"
 kit:[6]bool
 names := [6]string{"MAG BOOTS","SCANNER","FLOODLIGHT","TETHER","STABILIZER","TOOL BELT"}
 prices := [6]int{2,2,2,3,3,4}
-benefits := [6]string{"B  /  LOCK TO HULL","V  /  LOCATE FAULT","L  /  LIGHT WORK AREA","T  /  REEL TO TARGET","G  /  AUTO BRAKE","CUTTER + CORE DRIVER"}
+benefits := [6]string{"B  /  LOCK TO HULL","V  /  LOCATE FAULT","L  /  LIGHT WORK AREA","T  /  REEL TO TARGET","G  /  AUTO BRAKE","STEADY HAND + FAST DRIVER"}
 shop,help,docked,boots,light_on,stabilize,scan:bool
 anchor,rope:int
 tethered:bool
@@ -74,8 +74,9 @@ eva_step :: proc(dt:f32){
     }
     if cooldown<=0 && abs(roll_rate)>.8 && pack.age>.4 {play_cue(.Creak);cooldown=3}
     if dispatch>0 {
-        dispatch_time-=dt
         j:=dispatch_job[dispatch]
+        // A finished job cannot time out while its panels are in the air.
+        if !(service.solved && service.job==j) {dispatch_time-=dt}
         if dispatch==3 && lighting.orbit.sun.w< -.09 && lighting.orbit.sun.z<0 {dispatch_time=0}
         if dispatch==2 {spin+=dt*.32}
         if dispatch==4 && !(service.open && service.job==j) && !(boots && anchor==j) {

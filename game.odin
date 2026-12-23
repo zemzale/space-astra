@@ -48,6 +48,7 @@ update :: proc(dt:f32){
         if service.solved && i%2==0 && service.finish<=.84 {exposed=false}
         openness=clamp(openness+(exposed ? 1 : -1)*dt*1.32,0,1)
     }
+    tucked+=((hauling() ? 1 : 0)-tucked)*(1-math.exp(-dt*7))
     notice-=dt
     aspect=f32(state.config.width)/f32(state.config.height)
     roll_suit(dt)
@@ -159,6 +160,7 @@ update :: proc(dt:f32){
     label(cx*2-216,32,fmt.tprintf("%d CR   %d DONE",credits,completed),white)
     motion_hud(cx*2-220,58)
     if shop || docked {draw_shop();return}
+    if streak>=2 {label(38,142,fmt.tprintf("CLEAN STREAK  %d",streak),streak>=STREAK ? orange : cyan,1.55)}
     label(38,120,"U  /  EQUIPMENT    H  /  HELP",MUTED,1.55)
     if notice>0 && !ready {centered(488,message,cyan)}
     else if ready {

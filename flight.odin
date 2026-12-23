@@ -24,7 +24,7 @@ look :: proc(x,y:f32){
 }
 
 roll_suit :: proc(dt:f32){
-    if service.gripping {roll_rate=0;return}
+    if service.gripping || service.holding {roll_rate=0;return}
     // Integrate a damped roll rate. Releasing the key arrests spin
     // without levelling the suit or altering the velocity vector.
     target:=axis_input('E','Q')*(service.open ? 1.36 : 2.1)
@@ -46,7 +46,7 @@ Pack :: struct {
     cooldown, age:f32,
     impulse:V,
     braking:bool,
-    wrench_left,wrench_right:bool,
+    reserved:[4]bool,
 }
 pack:Pack
 
@@ -92,13 +92,16 @@ fly :: proc(dt:f32){
     pack.cooldown-=dt
     // A held wrench stroke must not turn into a strafe after the click.
     // Reserve strafe keys on the same frame the grip is pressed.
-    gripping:=service.gripping || (service.open && service.selected>=0 && !service.retracting && grip_pressed())
-    pack.wrench_left=keys['A'] && (gripping || pack.wrench_left)
-    pack.wrench_right=keys['D'] && (gripping || pack.wrench_right)
-    strafe:=f32(int(pressed('D') && !pack.wrench_right)-int(pressed('A') && !pack.wrench_left))
+    gripping:=service.gripping || service.holding || (service.open && !service.retracting &&
+              (service.selected>=0 || (service.stage>0 && service.ready)) && grip_pressed())
+    move:[4]f32
+    for key,i in ([4]int{'W','S','A','D'}) {
+        pack.reserved[i]=keys[key] && (gripping || pack.reserved[i])
+        move[i]=pressed(key) && !pack.reserved[i] ? 1 : 0
+    }
     brake:=pressed(BRAKE)
     vertical:=f32(int(pressed(ASCEND))-int(descending()))
-    command:=forward*axis_input('W','S')+right*strafe+up*vertical
+    command:=forward*(move[0]-move[1])+right*(move[3]-move[2])+up*vertical
     if gripping || (!brake && command==(V{})) {
         pack.cooldown=0
         coast(dt)
@@ -139,7 +142,7 @@ motion_hud :: proc(x,y:f32){
     mode:=cm==0 ? "STILL" : "DRIFT"
     if firing {mode=pack.braking ? "BRAKE" : "THRUST"}
     color:=firing && pack.braking ? orange : cyan
-    if service.gripping {mode="GRIP"}
+    if service.gripping || service.holding || service.carrying {mode="GRIP"}
     label(x,y,mode,color,1.66)
     // The cockpit font has no decimal point.
     whole:=fmt.tprintf("%d",cm/100)

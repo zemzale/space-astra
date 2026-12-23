@@ -1,5 +1,6 @@
 package astra
 
+import "core:fmt"
 import "core:math"
 import "core:math/linalg"
 
@@ -19,11 +20,27 @@ Service :: struct {
     job, selected, rotated, turns, par, clamps, misses:int,
     flash, finish, reach, angle, goal, window, drag, pull:f32,
     stage:int,
-    progress:f32,
-    tiles:[9]int,
-    live:[9]bool,
-    detents:[9]int,
+    progress,clock:f32,
+    // Live Wire
+    tiles,detents,depth,answer:[9]int,
+    live,burnt:[9]bool,
+    outs:[2]int,
+    out_count,far,faults:int,
+    charge,trip:f32,
+    complete:bool,
     jaw_offset:f32,
+    // Steady Hands
+    slot:Slot,
+    body,drift,hand,nudge,socket,home,anchor:UV,
+    holding,ready:bool,
+    scrapes,gates:int,
+    numb:f32,
+    // Snap & Yeet
+    base,sway,strain,throw,net_flash:f32,
+    loose:[3]Loose,
+    carrying:bool,
+    carry,caught:int,
+    drone,drone_axis:V,
 }
 service:Service
 hatch:[6]f32
@@ -35,116 +52,60 @@ grip_pressed :: proc()->bool {
 move_pointer :: proc(x,y:f32) {
     s:=&service
     if s.retracting && (keys[MOUSE] || keys['R']) {return}
+    // A held core or plug takes the motion before the visor does.
+    if s.holding || (hauling() && s.ready && grip_pressed()) {
+        s.nudge+={x,y}
+        return
+    }
     // Reserve motion for the ratchet only while the jaws are on a bolt.
     if s.open && (s.gripping || (s.selected>=0 && grip_pressed() && !s.retracting)) {
         s.drag+=x
     } else {look(x,y)}
 }
 
-// Four connector bits run clockwise from north. Every board starts from
-// a verified route, so the shuffle cannot strand the player.
-NORTH :: 1
-EAST :: 2
-SOUTH :: 4
-WEST :: 8
-turn_tile :: proc(mask:int)->int {return ((mask<<1)&15)|(mask>>3)}
-port :: proc(delta:int)->int {
-    switch delta {
-    case -3:return NORTH
-    case 1:return EAST
-    case 3:return SOUTH
-    case -1:return WEST
-    }
-    return 0
-}
-
-energize :: proc(s:^Service)->bool {
-    s.live={}
-    s.live[3]=s.tiles[3]&WEST!=0
-    for _ in 0..<9 {
-        changed:=false
-        for mask,i in s.tiles {
-            if !s.live[i] {continue}
-            for step in ([4]int{-3,1,3,-1}) {
-                j:=i+step
-                if j<0 || j>=9 || s.live[j] {continue}
-                if abs(step)==1 && i/3!=j/3 {continue}
-                if mask&port(step)!=0 && s.tiles[j]&port(-step)!=0 {
-                    s.live[j]=true
-                    changed=true
-                }
-            }
-        }
-        if !changed {break}
-    }
-    return s.live[5] && s.tiles[5]&EAST!=0
-}
-
-wiring :: proc(s:^Service,seed:int,assist:bool){
-    paths:=[6][7]int{
-        {3,4,1,2,5,-1,-1},{3,6,7,4,5,-1,-1},
-        {3,0,1,4,7,8,5},{3,4,7,8,5,-1,-1},
-        {3,0,1,2,5,-1,-1},{3,6,7,4,1,2,5},
-    }
-    path:=paths[seed%len(paths)]
-    size:=path[5]<0 ? 5 : 7
-    s.tiles={6,10,9,3,5,12,3,10,9}
-    for &mask,i in s.tiles {
-        for _ in 0..<(seed*(i+3))%4 {mask=turn_tile(mask)}
-    }
-    for k in 0..<size {
-        i:=path[k]
-        a:=k==0 ? WEST : port(path[k-1]-i)
-        b:=k==size-1 ? EAST : port(path[k+1]-i)
-        correct:=a|b
-        steps:=0
-        if k>0 && k<size-1 {
-            straight:=correct==10 || correct==5
-            steps=straight ? 1 : 1+((seed+k*2)%3)
-            if seed==0 {steps=k==2 ? 2 : 1}
-            if assist && k==2 {s.par+=steps;steps=0}
-        }
-        s.tiles[i]=correct
-        for _ in 0..<(4-steps)%4 {s.tiles[i]=turn_tile(s.tiles[i])}
-        s.par+=steps
-    }
-    s.par+=2
-    energize(s)
-}
-
-// The pointer engraved on the clamp turns with the spindle. Stop within
-// the luminous arc and let go to unload the spring.
-next_clamp :: proc(s:^Service,seed:int,assist:bool){
-    s.goal=.76+.13*f32((seed*5+s.clamps*3)%6)
-    s.window=(assist ? .28 : .18)-.015*f32(s.clamps)
-}
-on_target :: proc(s:Service)->bool {
-    return abs(s.angle-s.goal)<=s.window
-}
 start_service :: proc(i:int){
     service={open=true,job=i,selected=-1,rotated=-1,coupled=i%2==1}
-    if dispatch==1 && i==5 && !recorder {service.stage=6}
-    if i==2 || i==4 {service.stage=1}
+    s:=&service
+    seed:=job_seed(i)
+    if dispatch==1 && i==5 && !recorder {s.stage=6}
+    if i==2 || i==4 {
+        s.stage=1
+        make_slot(s,seed)
+    }
     notice=0
-    if i%2==0 {wiring(&service,sector*3+i/2,power)}
-    else {next_clamp(&service,i+sector*6,power)}
+    if i%2==0 {wiring(s,seed,level(),power)}
+    else {
+        next_clamp(s,seed,power)
+        drone_place(s,i)
+    }
     play_cue(.Connect)
 }
 bonus :: proc(s:Service)->bool {
-    return s.job%2==0 ? s.turns<=s.par : s.misses==0
+    if s.job%2==1 {return s.misses==0}
+    return s.turns<=s.par && s.faults==0 && s.scrapes<=scrape_limit()
 }
+// Jobs in a row that kept their bonus. The third and later pay extra.
+streak:int
+STREAK :: 3
+message_text:[64]u8
 finish_service :: proc(){
-    i:=service.job
-    payout:=bonus(service) ? 2 : 1
+    s:=&service
+    i:=s.job
+    clean:=bonus(s^)
+    streak=clean ? streak+1 : 0
+    payout:=1+int(clean)+int(streak>=STREAK)+max(0,s.caught-1)
     credits+=payout
     completed+=1
     done[i]=true
     release[i]=t
     burst=jobs[i]
     notice=1.6
-    message=i%2==0 ? "LINK RESTORED  +1 CR" : "DEBRIS RECOVERED  +1 CR"
-    if payout==2 {message=i%2==0 ? "CLEAN REPAIR  +2 CR" : "PERFECT SALVAGE  +2 CR"}
-    if completed%6==0 {message=payout==2 ? "SECTOR CLEAR  +2 CR" : "SECTOR CLEAR  +1 CR"}
+    title:=i%2==0 ? "LINK RESTORED" : "DEBRIS RECOVERED"
+    if clean {title=i%2==0 ? "CLEAN REPAIR" : "PERFECT SALVAGE"}
+    if streak>=STREAK {title="CLEAN STREAK"}
+    if completed%6==0 {title="SECTOR CLEAR"}
+    message=fmt.bprintf(message_text[:],"%s  +%d CR",title,payout)
+    drop_panels(s)
     award_dispatch(i)
     service={}
 }
@@ -212,10 +173,11 @@ aim_socket :: proc(s:^Service)->int{
         return linalg.length(local)<.14 && linalg.length(f.p+f.z*BOLT_Z-pos)<=REACH ? FEED : -1
     }
     if hatch[s.job]<.99 {return -1}
-    if s.stage>0 {return -1}
+    if s.stage>0 || s.complete {return -1}
     repair:=s.job%2==0
     for i in 0..<(repair ? 9 : 3) {
         if !repair && i!=s.clamps {continue}
+        if repair && s.burnt[i] {continue}
         point:=socket(repair,i)
         if linalg.length(local-point)<(repair ? .116 : .163) &&
            linalg.length(work_point(f,point,BOLT_Z)-pos)<=REACH {return i}
@@ -241,24 +203,24 @@ commit_turn :: proc(s:^Service){
         return
     }
     if repair {
-        s.detents[s.rotated]+=1
-        s.tiles[s.rotated]=turn_tile(s.tiles[s.rotated])
+        dir:=s.angle>0 ? 1 : -1
+        s.detents[s.rotated]+=dir
+        s.tiles[s.rotated]=turn_tile(s.tiles[s.rotated],dir)
         s.turns+=1
-        s.solved=energize(s)
+        s.complete=energize(s)
         s.hit=true
     } else {
         s.hit=on_target(s^)
         if s.hit {
-            f:=mount(s.job)
-            eject(f.p-f.x*(4.3-1.23*f32(s.clamps)), -f.x*.75+f.z*.34,3)
+            free_panel(s)
             s.clamps+=1
             s.solved=s.clamps==3
-            if !s.solved {next_clamp(s,s.job+sector*6,power)}
+            if !s.solved {next_clamp(s,job_seed(s.job),power)}
         } else {s.misses+=1}
     }
     settle(s)
     if s.solved {
-        s.finish=repair ? 1.35 : .85
+        s.finish=.85
         play_cue(.Done)
     } else if !s.hit {play_cue(.Miss)}
     else {play_cue(!repair || s.live[s.rotated] ? .Link : .Turn)}
@@ -266,16 +228,30 @@ commit_turn :: proc(s:^Service){
 
 service_step :: proc(dt:f32){
     s:=&service
+    repair:=s.job%2==0
+    s.clock+=dt
     s.flash=max(0,s.flash-dt)
-    if taps['F'] && !s.solved {service={};play_cue(.Back);return}
+    s.trip=max(0,s.trip-dt)
+    if taps['F'] && !s.solved {
+        // Walking away from a botched attempt still ends the streak.
+        if !bonus(s^) {streak=0}
+        drop_panels(s)
+        service={}
+        play_cue(.Back)
+        return
+    }
+    carrying:=!repair && salvage_step(s,dt)
     if s.solved {
-        s.finish-=dt
+        // Leave time to throw the last panels. F skips them.
+        if loose_count(s)>0 {
+            if taps['F'] {finish_service();return}
+        } else if s.net_flash<=0 {s.finish-=dt}
         if s.finish<=0 {finish_service();return}
     }
-    repair:=s.job%2==0
+    if repair && s.coupled && s.stage==0 && !s.solved && hatch[s.job]>=.99 {surge_step(s,dt)}
     if s.retracting {
         s.reach=max(0,s.reach-dt*5)
-        if !s.hit {s.angle=max(0,s.angle-dt*11)}
+        if !s.hit {s.angle-=clamp(s.angle,-dt*11,dt*11)}
         if s.reach<=0 {
             s.retracting=false
             s.angle=0
@@ -284,6 +260,7 @@ service_step :: proc(dt:f32){
         return
     }
     if s.solved {return}
+    if carrying {s.selected= -1;s.drag=0;return}
     if s.stage>0 && s.coupled {module_step(s,dt);return}
     holding:=keys[MOUSE] || keys['R']
     if !s.gripping {
@@ -303,19 +280,29 @@ service_step :: proc(dt:f32){
     }
     contact:=s.reach<1
     s.reach=min(1,s.reach+dt*6.5)
-    // Leftward pull tightens a relay clockwise, rightward backs off a clamp.
+    // Left turns a relay clockwise and right turns it back. Clamps pull right.
     input:=s.drag*.009+dt*1.35*(f32(int(keys['D']))-f32(int(keys['A'])))
+    relay:=repair && s.selected!=FEED
+    if relay {input*=1.8}
     if repair && power {input*=2}
     s.drag=0
-    s.pull=clamp(s.pull+input*(repair ? -1 : 1),0,repair ? math.PI*.5 : 1.94)
+    s.pull=clamp(s.pull+input*(repair ? -1 : 1),relay ? -math.PI*.5 : 0,repair ? math.PI*.5 : 1.94)
     // Buffer a fast flick until contact. Limit angular travel so each action
     // remains visible even when the mouse is released between frames.
     if s.reach<1 {return}
     before:=s.angle
     s.angle+=clamp(s.pull-s.angle,-dt*8,dt*8)
-    if contact || int(before/.49)<int(s.angle/.49) {play_cue(.Ratchet)}
-    if repair && s.angle>=math.PI*.5-.005 {
-        s.angle=math.PI*.5
+    if contact || int(abs(before)/.49)<int(abs(s.angle)/.49) {play_cue(.Ratchet)}
+    if !repair && holding && strain_step(s,dt) {
+        s.misses+=1
+        s.hit=false
+        impact=.46
+        settle(s)
+        play_cue(.Miss)
+        return
+    }
+    if repair && abs(s.angle)>=math.PI*.5-.005 {
+        s.angle=s.angle>0 ? math.PI*.5 : -math.PI*.5
         commit_turn(s)
     } else if !holding && abs(s.pull-s.angle)<.001 {
         if !repair && s.angle>.08 {commit_turn(s)}

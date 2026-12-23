@@ -18,12 +18,16 @@ Tap F within five meters for smaller, more precise bursts. You keep your approac
 Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The center reticle turns amber when you can grip. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
 
 - **Inspect** the lower hull or aft radiator for an amber ring throwing sparks. Pull left until it clicks and the ring turns cyan. Fly around to the open bay on the front.
-- **Repair** the circuit by connecting IN to OUT. Each full left pull turns a relay clockwise by a quarter turn. Release and grip again to turn it further. An incomplete stroke springs back. The coupler does not count toward the turn budget.
-- **Salvage** a wreck by locating its open bay. Aim at the amber clamp and pull right. Release when the white index reaches the highlighted arc. Pull back left if you overshoot. Each success frees a solar panel. A miss costs the bonus but keeps released clamps.
+- **Repair** the circuit by connecting IN to OUT. Pull left to turn a relay clockwise or right to turn it back. Each full pull is a quarter turn. An incomplete stroke springs back. The coupler does not count toward the turn budget.
+- **Watch the surge.** Power creeps in from IN once the board is exposed and turns connected relays amber. The timer shows how long until it reaches a gap. If it does, the breaker trips. You lose the bonus but keep the job. Completing the route sends the charge straight through.
+- **Salvage** a wreck by locating its open bay. Aim at the amber clamp and pull right. Release when the white index is inside the highlighted arc. The spring fights back and the arc wanders. If the strain bar fills, the clamp snaps shut. A miss costs the bonus but keeps released clamps.
+- **Throw the panels.** Each freed panel floats up beside you. Aim at it and hold the left mouse button or **R** to grab it, face the collector drone, then let go. A longer hold gives a faster throw. The throw pushes you back unless your boots are locked. Panels you ignore drift away after 20 seconds. Press **F** to finish early once all clamps are off.
+
+Relay boards are random and always solvable within the turn budget. Each sector up to the fifth gets harder. Relays burn out, a second output appears, slots bend and gain live wires, and the drone moves faster.
 
 ## Suit upgrades
 
-Each completed job pays one credit. Finish within the turn budget or salvage without misses for one extra credit. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. It stays active for the session.
+Each completed job pays one credit. Clean work earns one extra credit. For repairs, stay within the turn budget and scrape limit without tripping the breaker. For salvage, release every clamp without a miss. Netting two panels pays one more credit, and netting all three pays two. From the third clean job in a row, each one adds another credit. Abandoning a botched attempt ends the streak. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. It stays active for the session.
 
 - **1 / Power wrench / 2 CR** adds a motor with cyan lights. Repairs take half the pull distance. The tool also pre-aligns a relay and widens the salvage window.
 - **2 / Thrusters / 3 CR** increases top speed from 8 to 15 m/s with stronger bursts and brakes. Inspection keeps small directional bursts and gains stronger braking.
@@ -32,11 +36,11 @@ Each completed job pays one credit. Finish within the turn budget or salvage wit
 - **5 / Floodlight / 2 CR**. Toggle **L** to illuminate the area in front of the visor.
 - **6 / Tether / 3 CR**. Press **T** within 35 m of a target. Release thrust to reel in, hold **X** to brake, or press T again to disconnect.
 - **7 / Stabilizer / 3 CR**. Toggle **G** to brake automatically when you release thrust.
-- **8 / Tool belt / 4 CR**. The driver and cable jaws halve the time needed for core and cable work.
+- **8 / Tool belt / 4 CR**. The driver opens access panels twice as fast, and the damped grabber steadies cores and cables.
 
 ## Field work and dispatch
 
-Two repair jobs per sector need a core replacement. After tightening the coupler, face the open front bay and aim at the ring. Hold **R** for each action. Unscrew the plate, extract the failed core, insert its replacement, pick up the loose cable and connect it to the opposite socket. Finish by routing the relays.
+Two repair jobs per sector need a core replacement. After tightening the coupler, face the open front bay and aim at the ring. Hold the left mouse button or **R** to unscrew the plate. Then hold it on the failed core and move the mouse to guide the core out through the slot. WASD also works while holding. The core has mass, so it swings behind your hand and keeps drifting if you let go. Hard knocks against the walls count as scrapes. From sector three, live wires pulse across the slot. Wait for a gap. Guide the new core back in, then grab the loose cable and ease its plug into the socket slowly. Finish by routing the relays.
 
 After the first job in each sector, Control offers one optional priority assignment. Follow the orange SOS ring. Retrieve a recorder with **R** before salvaging the beacon wreck, match a runaway array by holding **M** within 3 m during inspection or using magnetic boots, intercept a drifting hull, or restore power before eclipse. The priority window lasts up to 210 simulation seconds. A missed window leaves the ordinary job available.
 

@@ -37,21 +37,35 @@ rotor :: proc(f:Frame,i:int){
     turn:f32=0
     if moving {
         turn= -s.angle
-        if s.retracting && s.hit {turn+=math.PI*.5}
+        if s.retracting && s.hit {turn+=s.angle>0 ? math.PI*.5 : -math.PI*.5}
     }
     fixture(f,p,0)
     place_here(.Socket)
     drum(.835,.125,.014,active ? orange : black,n=32)
     drum(.846,.115,.032,V{.19,.25,.32},n=32)
     drum(.876,.071,.008,steel,n=24)
+    if s.burnt[i] {
+        // A dead relay. Nothing to grip and no contacts to turn.
+        ember:=.5+.5*math.sin(t*5+f32(i)*2)
+        for j in 0..<5 {
+            paint_tick(f,p,f32(j)*1.31+.3,.05,.085,.018,.892,j%2==0 ? black : FAULT*(.25+.5*ember))
+        }
+        return
+    }
     color:=s.live[i] ? cyan : white
+    if s.live[i] {
+        // Cyan is connected. Amber is under load.
+        fill:=clamp(s.charge-f32(s.depth[i]),0,1)
+        color=cyan+(V{2.6,1.35,.22}-cyan)*smooth(fill)
+        if s.trip>0 && math.sin(t*50)>0 {color=black}
+    }
     for j in 0..<4 {
         if s.tiles[i]&(1<<uint(j))==0 {continue}
         a:=turn+math.PI*.5*f32(1-j)
         paint_tick(f,p,a,.096,.081,.043,.883,black)
         paint_tick(f,p,a,.096,.081,.027,.889,color)
     }
-    light:=s.live[i] ? cyan : black
+    light:=s.live[i] ? color : black
     fixture(f,p,0)
     drum(.887,.065,.012,light,n=24)
     drum(.898,.055,.012,black,n=20)
@@ -105,12 +119,16 @@ work_face :: proc(i:int){
         for sign in ([2]f32{-1,1}){
             fixture(f,{},0)
             c:=sign<0 || service.solved ? cyan : white
-            box({.458*sign,.883,0},{.114,.024,.032},c)
-            drum(.817,.057,.085,steel,.525*sign,0,20)
-            drum(.899,.046,.014,black,.525*sign,0,20)
-            drum(.912,.03,.008,c,.525*sign,0,20)
-            for a in ([2]f32{-.66,.66}) {
-                paint_tick(f,{.46*sign+.012,0},a,-.015,.031,.009,.906,black)
+            for k in 0..<(sign<0 ? 1 : service.out_count) {
+                y:=sign<0 ? f32(0) : socket(true,service.outs[k]).y
+                fixture(f,{},0)
+                box({.458*sign,.883,y},{.114,.024,.032},c)
+                drum(.817,.057,.085,steel,.525*sign,y,20)
+                drum(.899,.046,.014,black,.525*sign,y,20)
+                drum(.912,.03,.008,c,.525*sign,y,20)
+                for a in ([2]f32{-.66,.66}) {
+                    paint_tick(f,{.46*sign+.012,y},a,-.015,.031,.009,.906,black)
+                }
             }
         }
         for j in 0..<9 {rotor(f,j)}

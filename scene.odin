@@ -174,8 +174,10 @@ satellite :: proc(p:V,i:int,scrap:bool,fixed:=false){
     drum(1.046,.029,.006,indicator)
     if !scrap && !fixed && linalg.length(camera)<10 {feed_coupler(i,servicing)}
 }
+// Both hands sink out of the way during core and cable work.
+tucked:f32
 wrench_rest :: proc(){
     a:=.43+.023*math.sin(t*1.4)
 
-    model(V{min(.51,aspect*.32),-.435+.008*math.cos(t*2),.91}+glove_lag(),a,.28+.08*math.sin(t*.8),true)
+    model(V{min(.51,aspect*.32),-.435-.34*tucked+.008*math.cos(t*2),.91}+glove_lag(),a,.28+.08*math.sin(t*.8),true)
 }

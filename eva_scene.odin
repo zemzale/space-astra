@@ -51,6 +51,7 @@ draw_orbit_props :: proc(){
             place(.Array,origin+ax*side*(1.84+1.23*f32(j)),ax*side,ay*side,az)
         }
     }
+    if service.open && service.job%2==1 {draw_salvage(&service)}
     if dispatch==1 && !recorder {
         model(jobs[5],0,0)
         box({0,1.65,0},{.21,.2,.21},math.sin(t*7)>0 ? orange : steel)
@@ -83,7 +84,7 @@ draw_suit :: proc(){
         }
     }
     k:=smooth(service.reach)
-    home:=pos+world_dir(V{-.39,-.215+.009*math.sin(t*1.3),.8}+glove_lag())
+    home:=pos+world_dir(V{-.39,-.215-.3*tucked+.009*math.sin(t*1.3),.8}+glove_lag())
     target:=home
     if service.gripping || service.retracting {
         f:=tool_frame(&service)
@@ -91,7 +92,7 @@ draw_suit :: proc(){
     } else if service.stage>0 && service.coupled {
         k=smooth(min(1,service.progress*3))
         target=module_target(&service)-right*.086
-        if service.stage==5 {home=pos+forward*.68-right*.15-up*.11}
+        if hauling() {target=home+up*.1+forward*.06}
     }
     palm:=home+(target-home)*k
     elbow:=pos-right*.48-up*.62+forward*.36
@@ -102,6 +103,14 @@ draw_suit :: proc(){
     origin=palm
     ax,ay,az=right,up,forward
     pose_glove(k)
+    if hauling() && service.holding {
+        // A slim telescoping grabber keeps the hand clear of the slot.
+        tip:=module_target(&service)
+        base:=palm+up*.03+forward*.05
+        elbow_joint:=base+(tip-base)*.45
+        rod(base,elbow_joint,.026,steel,.Alloy)
+        rod(elbow_joint,tip,.013,white,.Chrome)
+    }
     if kit[5] && service.stage>0 && service.coupled {
         // The belt driver uses a telescoping head. Cable jobs use split jaws.
         origin=palm+right*.08
