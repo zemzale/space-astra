@@ -3,7 +3,6 @@
 import io
 from pathlib import Path
 from urllib.request import urlopen
-import wave
 
 from PIL import Image
 
@@ -22,12 +21,3 @@ for source, target, mode in [
             if image.size != (8192, 4096):
                 raise ValueError(f"Unexpected size for {source}: {image.size}")
             image.convert(mode).save(path, quality=90)
-
-# The game embeds eight 16-bit mono PCM clips at compile time.
-(root / "radio").mkdir(exist_ok=True)
-for index in range(8):
-    clip = root / "radio" / f"control{index}.wav"
-    if not clip.exists():
-        with wave.open(str(clip), "wb") as out:
-            out.setparams((1, 2, 22050, 0, "NONE", "NONE"))
-            out.writeframes(bytes(4410))

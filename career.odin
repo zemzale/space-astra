@@ -22,15 +22,6 @@ calls := [5]string{"","SOS  /  RECOVER FLIGHT RECORDER","ARRAY RUNAWAY  /  MATCH
 transmit :: proc(msg:string){
     radio_time=5
     radio_text=msg
-    switch msg {
-    case "CONTROL  /  APPROACH THE CYAN TARGET":voice(0)
-    case "CONTROL  /  BONUS READY AT WORKSHOP":voice(5)
-    case "CONTROL  /  NEXT SECTOR ONLINE":voice(6)
-    case "CONTROL  /  PRIORITY ENDED  /  JOB STILL OPEN":voice(7)
-    case:
-        if dispatch>0 && msg==calls[dispatch] {voice(dispatch)}
-        else {play_cue(.Radio)}
-    }
 }
 reset_dispatch :: proc(){
     dispatch=0

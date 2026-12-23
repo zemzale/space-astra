@@ -2,7 +2,7 @@ package astra
 
 import "core:math"
 
-Cue :: enum {Connect,Turn,Link,Miss,Done,Back,Ratchet,Jet,Breath,Contact,Radio,Creak}
+Cue :: enum {Connect,Turn,Link,Miss,Done,Back,Ratchet,Jet,Breath,Contact,Creak}
 RATE :: 22050
 SAMPLES :: RATE/3
 // Static buffers keep Windows asynchronous playback valid until the next cue.
@@ -27,7 +27,6 @@ when ODIN_OS==.JS {
 play_cue :: proc(c:Cue){
     if state.device==nil {return}
     when ODIN_OS!=.JS {when SMOKE {return}}
-    when ODIN_OS!=.JS {if voice_until>t {return}}
     wave:=&sounds[c]
     if wave.rate==0 {
         wave^={
@@ -38,7 +37,7 @@ play_cue :: proc(c:Cue){
         }
         notes:=[Cue][3]f32{
             .Connect={440,660,0},.Turn={196,0,0},.Link={660,880,0},
-            .Miss={196,130,0},.Done={523,659,988},.Back={392,262,0},.Ratchet={},.Jet={},.Breath={},.Contact={},.Radio={880,1175,0},.Creak={},
+            .Miss={196,130,0},.Done={523,659,988},.Back={392,262,0},.Ratchet={},.Jet={},.Breath={},.Contact={},.Creak={},
         }
         seed:u32=1709
         low,high:f32
@@ -51,12 +50,11 @@ play_cue :: proc(c:Cue){
                 envelope:=min(1,age*750)*math.exp(-age*24)
                 value+=envelope*(math.sin(TAU*hz*age)+.14*math.sin(TAU*hz*2.01*age))
             }
-            if c==.Breath || c==.Contact || c==.Radio || c==.Creak {
+            if c==.Breath || c==.Contact || c==.Creak {
                 seed=seed*1664525+1013904223
                 low+=(f32(seed>>16)/32768-1-low)*.13
                 e:=math.sin(seconds*math.PI*3)
                 if c==.Breath {value=low*e*e*.28}
-                if c==.Radio {value=value*.38+low*.5*e}
                 if c==.Contact {value=(low*3+math.sin(395*seconds))*math.exp(-seconds*15)}
                 if c==.Creak {value=e*.12*math.sin(710*seconds+3*math.sin(seconds*48))}
             }
@@ -82,22 +80,4 @@ play_cue :: proc(c:Cue){
     }
     when ODIN_OS==.JS {play_samples(&wave.samples[0],SAMPLES,RATE)}
     else {PlaySoundA(wave,nil,7)}
-}
-voice_until:f32
-voice :: proc(index:int){
-    if state.device==nil {return}
-    when ODIN_OS!=.JS {when SMOKE {return}}
-    clips:=[8]string{
-        #load("radio/control0.wav",string),#load("radio/control1.wav",string),
-        #load("radio/control2.wav",string),#load("radio/control3.wav",string),
-        #load("radio/control4.wav",string),#load("radio/control5.wav",string),
-        #load("radio/control6.wav",string),#load("radio/control7.wav",string),
-    }
-    clip:=clips[index]
-    when ODIN_OS==.JS {
-        play_samples(raw_data(clip[44:]),i32((len(clip)-44)/2),RATE)
-    } else {
-        voice_until=t+f32(len(clip)-44)/(RATE*2)
-        PlaySoundA(raw_data(clip),nil,7)
-    }
 }

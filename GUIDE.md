@@ -42,8 +42,6 @@ After the first job in each sector, Control offers one optional priority assignm
 
 Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Bonuses carry between sectors for this session. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second. Brake early when approaching the arrays.
 
-The public build uses silent placeholders for the eight radio messages. Game sound effects remain enabled.
-
 ## Orbit
 
 The view starts over Europe just before sunrise. The orbit runs in real time by default. Press O to cycle through 1×, 5×, 20× and 60×. Only the orbital clock changes speed. Look toward the left side of the horizon about 45 seconds into play for the first sunrise. For sunset, turn to look back along the orbit.
@@ -52,7 +50,7 @@ The simulation uses a circular orbit at 420 km with a 51.6° inclination. One re
 
 ## Development
 
-Before building, run `python -m pip install Pillow` and `python prepare_assets.py` from the project directory. The script downloads Earth maps and generates silent radio clips. Existing files are preserved. See [asset credits](web/credits.txt). For Windows, supply the matching GLFW and wgpu-native DLLs separately.
+Before building, run `python -m pip install Pillow` and `python prepare_assets.py` from the project directory. The script downloads Earth maps. Existing files are preserved. See [asset credits](web/credits.txt). For Windows, supply the matching GLFW and wgpu-native DLLs separately.
 
 Built with Odin dev-2026-12 and vendor:wgpu. The native build uses wgpu-native v29.0.1.1 shared libraries installed under Odin's vendor/wgpu/lib. Run build.bat for Windows and build_web.bat for WebAssembly. Run `odin test . -define:WGPU_SHARED=true` to check progression.
 
