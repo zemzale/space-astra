@@ -27,7 +27,7 @@ roll_suit :: proc(dt:f32){
     if service.gripping {roll_rate=0;return}
     // Integrate a damped roll rate. Releasing the key arrests spin
     // without levelling the suit or altering the velocity vector.
-    target:=axis_input('C','Z')*(service.open ? 1.36 : 2.1)
+    target:=axis_input('E','Q')*(service.open ? 1.36 : 2.1)
     if target==0 && abs(roll_rate)<.0001 {roll_rate=0;return}
     response :: 11.0
     change:=(target-roll_rate)*(1-math.exp(-response*dt))
@@ -35,7 +35,11 @@ roll_suit :: proc(dt:f32){
     rotate_suit(0,0,target*dt-change/response)
 }
 
-BRAKE :: 16 // browser Shift keyCode, also mapped by GLFW
+BRAKE :: 'X'
+ASCEND :: ' '
+DESCEND :: 'C'
+CTRL :: 17 // Native Control keys map to the browser key code.
+descending :: proc()->bool {return pressed(DESCEND) || pressed(CTRL)}
 PULSE_INTERVAL :: .18
 GRIP_SPEED :: .55
 Pack :: struct {
@@ -87,12 +91,15 @@ fly :: proc(dt:f32){
     pack.age+=dt
     pack.cooldown-=dt
     // A held wrench stroke must not turn into a strafe after the click.
-    pack.wrench_left=keys['A'] && (service.gripping || pack.wrench_left)
-    pack.wrench_right=keys['D'] && (service.gripping || pack.wrench_right)
+    // Reserve strafe keys on the same frame the grip is pressed.
+    gripping:=service.gripping || (service.open && service.selected>=0 && !service.retracting && grip_pressed())
+    pack.wrench_left=keys['A'] && (gripping || pack.wrench_left)
+    pack.wrench_right=keys['D'] && (gripping || pack.wrench_right)
     strafe:=f32(int(pressed('D') && !pack.wrench_right)-int(pressed('A') && !pack.wrench_left))
     brake:=pressed(BRAKE)
-    command:=forward*axis_input('W','S')+right*strafe+up*axis_input('E','Q')
-    if service.gripping || (!brake && command==(V{})) {
+    vertical:=f32(int(pressed(ASCEND))-int(descending()))
+    command:=forward*axis_input('W','S')+right*strafe+up*vertical
+    if gripping || (!brake && command==(V{})) {
         pack.cooldown=0
         coast(dt)
         return
@@ -100,7 +107,7 @@ fly :: proc(dt:f32){
     // A fresh tap fires immediately, even between frames. A held key
     // repeats on the pulse clock, independent of the render frame rate.
     fresh:=taps[BRAKE] || (!brake && (taps['W'] || taps['S'] || taps['A'] ||
-                                    taps['D'] || taps['Q'] || taps['E']))
+                                    taps['D'] || taps[ASCEND] || taps[DESCEND] || taps[CTRL]))
     if fresh {pack.cooldown= -dt}
     if !fresh && pack.cooldown>=0 {coast(dt);return}
     remaining:=min(dt,-pack.cooldown)

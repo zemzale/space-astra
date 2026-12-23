@@ -28,11 +28,15 @@ Service :: struct {
 service:Service
 hatch:[6]f32
 
+grip_pressed :: proc()->bool {
+    return taps[MOUSE] || taps['R']
+}
+
 move_pointer :: proc(x,y:f32) {
     s:=&service
-    if s.retracting && keys[MOUSE] {return}
+    if s.retracting && (keys[MOUSE] || keys['R']) {return}
     // Reserve motion for the ratchet only while the jaws are on a bolt.
-    if s.open && (s.gripping || (s.selected>=0 && taps[MOUSE] && !s.retracting)) {
+    if s.open && (s.gripping || (s.selected>=0 && grip_pressed() && !s.retracting)) {
         s.drag+=x
     } else {look(x,y)}
 }
@@ -263,7 +267,7 @@ commit_turn :: proc(s:^Service){
 service_step :: proc(dt:f32){
     s:=&service
     s.flash=max(0,s.flash-dt)
-    if taps['X'] && !s.solved {service={};play_cue(.Back);return}
+    if taps['F'] && !s.solved {service={};play_cue(.Back);return}
     if s.solved {
         s.finish-=dt
         if s.finish<=0 {finish_service();return}
@@ -281,10 +285,10 @@ service_step :: proc(dt:f32){
     }
     if s.solved {return}
     if s.stage>0 && s.coupled {module_step(s,dt);return}
-    holding:=keys[MOUSE] || keys[' ']
+    holding:=keys[MOUSE] || keys['R']
     if !s.gripping {
         s.selected=aim_socket(s)
-        if s.selected>=0 && (taps[MOUSE] || taps[' ']) {
+        if s.selected>=0 && grip_pressed() {
             // Choose the equivalent hex flat that keeps the grip below the visor.
             f:=tool_frame(s)
             upright:=math.atan2(-linalg.dot(up,f.x),linalg.dot(up,f.y))

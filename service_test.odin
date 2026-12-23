@@ -84,16 +84,16 @@ check_attitude :: proc(test:^testing.T) {
     testing.expect(test,forward.z>.9999 && up.y>.9999)
     drift:=V{0,0,.4}
     vel=drift
-    input_key('C',true)
+    input_key('E',true)
     for _ in 0..<15 {tick()}
-    input_key('C',false)
+    input_key('E',false)
     for _ in 0..<20 {roll_suit(.05)}
     testing.expect(test,vel==drift && up.x>.999 && right.y< -.999 && forward.z>.999)
-    tick('E')
+    tick(' ')
     testing.expect(test,vel.x>.53 && abs(vel.z-.4)<.001)
-    input_key('Z',true)
+    input_key('Q',true)
     for _ in 0..<15 {tick()}
-    input_key('Z',false)
+    input_key('Q',false)
     for _ in 0..<20 {roll_suit(.05)}
     testing.expect(test,up.y>.999 && right.x>.999)
     for _ in 0..<10000 {rotate_suit(.013,-.009,.017)}
@@ -107,6 +107,13 @@ service_loop :: proc(test: ^testing.T) {
     state.config.width=1280
     state.config.height=720
     check_attitude(test)
+    for key in ([2]i32{'C',CTRL}) {
+        tick(key)
+        testing.expect(test,vel.y< -.53 && abs(vel.x)<.001 && abs(vel.z)<.001)
+        tick('X')
+        testing.expect(test,vel==V{})
+    }
+    pos={}
     tick('1')
     testing.expect(test,!power && credits==0 && !upgrade_ok && upgrade_timer>0)
     // A sub-frame tap should impart one pulse. Looking sideways and
@@ -131,6 +138,11 @@ service_loop :: proc(test: ^testing.T) {
     tick()
     testing.expect(test,service.open && vel==initial)
     tick('X')
+    testing.expect(test,service.open && linalg.length(vel)<linalg.length(initial))
+    vel={}
+    tick(' ')
+    testing.expect(test,vel.y>.13 && !service.gripping)
+    tick('F')
     pos,vel={},{}
     // Compare 20 and 120 Hz under sustained thrust, then brake to rest.
     for fps in ([2]int{20,120}) {
@@ -165,7 +177,7 @@ service_loop :: proc(test: ^testing.T) {
         tick('F')
         testing.expect(test,service.open && service.turns==0 && service.misses==0)
         if i==0 {
-            tick('X')
+            tick('F')
             testing.expect(test,!service.open && !done[i] && credits==0)
             tick('F')
         }
@@ -228,14 +240,14 @@ service_loop :: proc(test: ^testing.T) {
                 testing.expect(test,service.turns==0)
                 pull(test,4,200)
                 testing.expect(test,service.turns==0)
-                input_key(' ',true)
+                input_key('R',true)
                 for _ in 0..<8 {tick()}
                 testing.expect(test,service.gripping && service.angle==0)
                 input_key('A',true)
                 for _ in 0..<38 {tick()}
                 testing.expect(test,vel==(V{}))
                 input_key('A',false)
-                input_key(' ',false)
+                input_key('R',false)
                 testing.expect(test,service.turns==1)
             }
             moves:[9]int
@@ -315,7 +327,7 @@ service_loop :: proc(test: ^testing.T) {
     tick()
     testing.expect(test,matching)
     input_key('M',false)
-    tick('X')
+    tick('F')
     dispatch_time=.01
     tick()
     testing.expect(test,!matching && dispatch==0 && !done[3])

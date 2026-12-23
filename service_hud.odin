@@ -41,7 +41,7 @@ draw_service :: proc(){
     label(41,66,count,bonus(s^) ? cyan : MUTED,1.78)
     rect(2*cx-232,22,208,70,PANEL)
     label(2*cx-220,34,"EVA",cyan,1.8)
-    label(2*cx-104,34,"X EXIT",white,1.8)
+    label(2*cx-104,34,"F EXIT",white,1.8)
     motion_hud(2*cx-220,65)
     if s.stage>0 && s.coupled && !s.retracting {module_hud(s);return}
     if s.solved {
@@ -84,7 +84,7 @@ draw_service :: proc(){
             color=cyan
             hint=repair ? "CONNECT IN TO OUT" : "RELEASE IN THE LIT ARC"
             if !s.coupled {hint="TIGHTEN THE COUPLER"}
-            centered(667,"HOLD LMB OR SPACE TO GRIP",white)
+            centered(667,"HOLD LMB OR R TO GRIP",white)
         } else {
             delta:=f.p+f.z*BOLT_Z-pos
             if !repair {delta=work_point(f,socket(false,s.clamps),BOLT_Z)-pos}
@@ -109,9 +109,9 @@ draw_service :: proc(){
                 else if !s.coupled {hint="AIM AT THE FLASHING COUPLER"}
             }
             if linalg.length(vel)>GRIP_SPEED && linalg.length(hull)<3.5 {
-                hint="SLOW DOWN TO GRIP THE BOLT"
+                hint="X  /  BRAKE TO GRIP THE BOLT"
             }
-            if help || completed==0 {centered(667,"WASD FLY   Q/E DOWN/UP   Z/C ROLL   SHIFT BRAKE",white)}
+            if help || completed==0 {centered(667,"WASD   SPACE UP   C DOWN   Q/E ROLL   X BRAKE",white)}
         }
         centered(625,hint,color)
     }

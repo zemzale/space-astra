@@ -55,7 +55,7 @@ visor :: proc(best:int,d:f32){
             stop:=linalg.length(vel)*PULSE_INTERVAL*(1+linalg.length(vel)/(2*(boost ? 1.5 : .98)))
             warn:=closing>.55 && d-2.2<stop
             label(cx*2-231,98,fmt.tprintf("CLOSING %d CM/S",int(closing*100)),warn ? orange : white,1.68)
-            if warn {centered(402,"SHIFT  /  BRAKE NOW",orange)}
+            if warn {centered(402,"X  /  BRAKE NOW",orange)}
         }
         if help {centered(210,"B BOOTS / V SCAN / L LIGHT / T TETHER / G STABILIZE",cyan)}
     }

@@ -72,8 +72,8 @@ size_callback :: proc "c" (window: glfw.WindowHandle, width, height: i32) {
 key_callback :: proc "c" (w:glfw.WindowHandle,key,scan,action,mods:i32){
     context=state.ctx
     if action==glfw.REPEAT {return}
-    if key==glfw.KEY_LEFT_SHIFT || key==glfw.KEY_RIGHT_SHIFT {
-        input_key(BRAKE,action==glfw.PRESS)
+    if key==glfw.KEY_LEFT_CONTROL || key==glfw.KEY_RIGHT_CONTROL {
+        input_key(CTRL,action==glfw.PRESS)
     } else {input_key(key,action==glfw.PRESS)}
 }
 button_callback :: proc "c" (w:glfw.WindowHandle,button,action,mods:i32){

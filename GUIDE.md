@@ -5,17 +5,17 @@ For browser play, run `python -m http.server 8764 --bind 127.0.0.1 --directory w
 
 ## Six degrees of freedom
 
-Move the mouse to pitch and yaw freely, including over the poles. Hold **Z** to roll left or **C** to roll right. Releasing the key stops the spin and keeps your angle. All three thrust axes follow the suit. You can fly upside down, roll during inspection, and line up a fastener from any reachable angle.
+Move the mouse to pitch and yaw freely, including over the poles. Hold **Q** to roll left or **E** to roll right. Releasing the key stops the spin and keeps your angle. All three thrust axes follow the suit. You can fly upside down, roll during inspection, and line up a fastener from any reachable angle.
 
-Tap WASD for a short thruster burst, E to rise or Q to descend. Hold a key for repeated bursts. Release to coast. Looking around with the mouse leaves your trajectory unchanged. Thrust sideways to bend your path, or turn around and thrust toward the direction you came from to slow down.
+Tap WASD for a short thruster burst, **Space** to rise or **C** to descend. Ctrl also descends. In a browser use C while moving forward because Ctrl+W can close the tab. Hold a key for repeated bursts. Release to coast. Looking around with the mouse leaves your trajectory unchanged. Thrust sideways to bend your path, or turn around and thrust toward the direction you came from to slow down.
 
-Tap Shift to brake along your current trajectory. Hold Shift to stop without reversing. The upper right display shows speed relative to the satellites. The dot shows your drift direction relative to the visor. A hollow dot means you are drifting backward.
+Tap **X** to brake along your current trajectory. Hold **X** to stop without reversing. The upper right display shows speed relative to the satellites. The dot shows your drift direction relative to the visor. A hollow dot means you are drifting backward.
 
-Tap F within five meters for smaller, more precise bursts. You keep your approach velocity, so start braking before you reach the hull. X exits inspection and abandons the current attempt.
+Tap F within five meters for smaller, more precise bursts. You keep your approach velocity, so start braking before you reach the hull. Press **F** again to exit inspection and abandon the current attempt.
 
 ## First-person wrench controls
 
-Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The center reticle turns amber when you can grip. Hold the left mouse button or Space to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
+Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The center reticle turns amber when you can grip. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
 
 - **Inspect** the lower hull or aft radiator for an amber ring throwing sparks. Pull left until it clicks and the ring turns cyan. Fly around to the open bay on the front.
 - **Repair** the circuit by connecting IN to OUT. Each full left pull turns a relay clockwise by a quarter turn. Release and grip again to turn it further. An incomplete stroke springs back. The coupler does not count toward the turn budget.
@@ -30,7 +30,7 @@ Each completed job pays one credit. Finish within the turn budget or salvage wit
 - **3 / Magnetic boots / 2 CR**. Press **B** within 2.6 m to lock to the hull. Press again to leave.
 - **4 / Scanner / 2 CR**. Toggle **V** during inspection to locate the active work site through the hull.
 - **5 / Floodlight / 2 CR**. Toggle **L** to illuminate the area in front of the visor.
-- **6 / Tether / 3 CR**. Press **T** within 35 m of a target. Release thrust to reel in, hold Shift to brake, or press T again to disconnect.
+- **6 / Tether / 3 CR**. Press **T** within 35 m of a target. Release thrust to reel in, hold **X** to brake, or press T again to disconnect.
 - **7 / Stabilizer / 3 CR**. Toggle **G** to brake automatically when you release thrust.
 - **8 / Tool belt / 4 CR**. The driver and cable jaws halve the time needed for core and cable work.
 
@@ -44,9 +44,9 @@ Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** 
 
 ## Orbit
 
-The view starts over Europe just before sunrise. The orbit runs in real time by default. Press O to cycle through 1Ã—, 5Ã—, 20Ã— and 60Ã—. Only the orbital clock changes speed. Look toward the left side of the horizon about 45 seconds into play for the first sunrise. For sunset, turn to look back along the orbit.
+The view starts over Europe just before sunrise. The orbit runs in real time by default. Press O to cycle through 1×, 5×, 20× and 60×. Only the orbital clock changes speed. Look toward the left side of the horizon about 45 seconds into play for the first sunrise. For sunset, turn to look back along the orbit.
 
-The simulation uses a circular orbit at 420 km with a 51.6Â° inclination. One revolution takes about 93 minutes at 1Ã—, 18 minutes 34 seconds at 5Ã—, 4 minutes 38 seconds at 20Ã—, or 93 seconds at 60Ã—. The planet rotates under the orbital plane, so the ground track changes each revolution. The Sun and starfield are fixed in the inertial frame. The Sun angle and the starting point are chosen for the opening scene. Satellites and suit movement share the same local orbital reference frame.
+The simulation uses a circular orbit at 420 km with a 51.6° inclination. One revolution takes about 93 minutes at 1×, 18 minutes 34 seconds at 5×, 4 minutes 38 seconds at 20×, or 93 seconds at 60×. The planet rotates under the orbital plane, so the ground track changes each revolution. The Sun and starfield are fixed in the inertial frame. The Sun angle and the starting point are chosen for the opening scene. Satellites and suit movement share the same local orbital reference frame.
 
 ## Publishing to Cloudflare Pages
 

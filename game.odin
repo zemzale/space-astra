@@ -55,6 +55,8 @@ update :: proc(dt:f32){
     for &a,i in previous_roll {a=roll(i)}
     if !boots && !matching && !docked {fly(dt)}
     upgrade_step(dt)
+    // F is a toggle. A press that closes a job must not reopen it in this frame.
+    inspect:=taps['F'] && !service.open
     if service.open {service_step(dt)}
     lighting.objects={}
     shadow_end=3
@@ -96,7 +98,7 @@ update :: proc(dt:f32){
         return
     }
     ready:=near<=5
-    if ready && !shop && !docked && !service.open && taps['F'] {start_service(best)}
+    if ready && !shop && !docked && inspect {start_service(best)}
     if service.gripping || service.retracting {work_wrench(&service)}
     else if service.stage==1 && service.progress>0 {
         driver:=service
@@ -167,10 +169,10 @@ update :: proc(dt:f32){
     upgrade_feedback()
     fade:=help ? f32(1) : 1-smooth((t-26)/6)
     if fade<=0 || (!help && completed>0) {return}
-    if cx>=610 {
-        centered(637,"WASD THRUST   Q/E DOWN/UP   SHIFT BRAKE",white*fade)
-        centered(670,"MOUSE LOOK   Z/C ROLL",cyan*fade)
+    if cx>=480 {
+        centered(637,"WASD THRUST   SPACE UP   C DOWN   X BRAKE",white*fade)
+        centered(670,"MOUSE LOOK   Q/E ROLL   F INSPECT",cyan*fade)
     } else {
-        centered(588,"Z/C ROLL   SHIFT BRAKE",white*fade)
+        centered(588,"SPACE UP   C DOWN   Q/E ROLL   X BRAKE",white*fade)
     }
 }

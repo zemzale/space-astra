@@ -168,10 +168,16 @@
                     },
                 };
                 function bindControls() {
-                    document.onpointerlockchange = () => (hint.hidden = !!document.pointerLockElement);
+                    const releaseInputs = () => {
+                        for (let k = 1; k < 128; k++) input(k, 0);
+                    };
+                    document.onpointerlockchange = () => {
+                        hint.hidden = document.pointerLockElement === canvas;
+                        if (!hint.hidden) releaseInputs();
+                    };
                     onmousedown = (e) => {
                         enableSound();
-                        if (e.button === 0 && document.pointerLockElement) input(1, 1);
+                        if (e.button === 0 && document.pointerLockElement === canvas) input(1, 1);
                     };
                     onmouseup = (e) => {
                         if (e.button === 0) input(1, 0);
@@ -180,16 +186,17 @@
                     onmousemove = (e) => {
                         if (document.pointerLockElement) input(0, 0, e.movementX, e.movementY);
                     };
+                    // Match GLFW physical keys across keyboard layouts.
+                    const key = (e) => /^(Key[A-Z]|Digit[0-9])$/.test(e.code)
+                        ? e.code.charCodeAt(e.code.length - 1) : e.keyCode;
                     onkeydown = (e) => {
                         if (e.repeat) return;
                         if (e.code === "Space") e.preventDefault();
                         enableSound();
-                        input(e.keyCode, 1);
+                        input(key(e), 1);
                     };
-                    onkeyup = (e) => input(e.keyCode, 0);
-                    onblur = () => {
-                        for (let k = 0; k < 128; k++) input(k, 0);
-                    };
+                    onkeyup = (e) => input(key(e), 0);
+                    onblur = releaseInputs;
                 }
                 // Both build scripts target js_wasm32, which uses 4-byte Odin integers.
                 await odin.runWasm("astra.wasm", null, { fx, wgpu }, memInterface, 4);

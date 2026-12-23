@@ -142,7 +142,7 @@ eva_step :: proc(dt:f32){
         right=linalg.cross(up,forward)
         return
     }
-    idle:= !pressed('W') && !pressed('S') && !pressed('A') && !pressed('D') && !pressed('E') && !pressed('Q')
+    idle:= !pressed('W') && !pressed('S') && !pressed('A') && !pressed('D') && !pressed(ASCEND) && !descending()
     if tethered {
         delta:=jobs[rope]-pos
         r:=linalg.length(delta)
