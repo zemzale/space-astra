@@ -2,6 +2,8 @@
 package astra
 
 import "core:time"
+import "core:os"
+import "core:mem"
 
 import "vendor:glfw"
 import "vendor:wgpu"
@@ -31,13 +33,17 @@ os_run :: proc() {
     glfw.SetKeyCallback(w,key_callback)
     glfw.SetMouseButtonCallback(w,button_callback)
     x,y:=glfw.GetCursorPos(w)
+    was_paused:=false
 
 	for !glfw.WindowShouldClose(state.os.window) {
 		start := time.tick_now()
 
 		glfw.PollEvents()
 		a,b:=glfw.GetCursorPos(w)
-        if dt>0 { move_pointer(f32(a-x),f32(b-y)) }
+        if paused && sliding {
+            menu_cursor(w,true)
+        } else if dt>0 && !paused && !was_paused {move_pointer(f32(a-x),f32(b-y))}
+        was_paused=paused
         x,y=a,b
 
         if glfw.GetKey(w,glfw.KEY_ESCAPE)==glfw.PRESS {break}
@@ -71,12 +77,44 @@ size_callback :: proc "c" (window: glfw.WindowHandle, width, height: i32) {
 
 key_callback :: proc "c" (w:glfw.WindowHandle,key,scan,action,mods:i32){
     context=state.ctx
-    if action==glfw.REPEAT {return}
+    if action==glfw.REPEAT && (!paused || key<glfw.KEY_RIGHT || key>glfw.KEY_UP) {return}
+    if paused && action!=glfw.RELEASE {
+        switch key {
+        case glfw.KEY_UP: physical_input(38,true);return
+        case glfw.KEY_DOWN: physical_input(40,true);return
+        case glfw.KEY_LEFT: physical_input(37,true);return
+        case glfw.KEY_RIGHT: physical_input(39,true);return
+        case glfw.KEY_ENTER: physical_input(13,true);return
+        }
+    }
     if key==glfw.KEY_LEFT_CONTROL || key==glfw.KEY_RIGHT_CONTROL {
-        input_key(CTRL,action==glfw.PRESS)
-    } else {input_key(key,action==glfw.PRESS)}
+        physical_input(CTRL,action==glfw.PRESS)
+    } else {physical_input(key,action==glfw.PRESS)}
 }
 button_callback :: proc "c" (w:glfw.WindowHandle,button,action,mods:i32){
     context=state.ctx
+    if paused && button==0 {menu_cursor(w,action==glfw.PRESS);return}
     if button==0 {input_key(MOUSE,action==glfw.PRESS)}
+}
+
+os_pause :: proc(on:bool){
+    if state.os.window!=nil {
+        glfw.SetInputMode(state.os.window,glfw.CURSOR,on ? glfw.CURSOR_NORMAL : glfw.CURSOR_DISABLED)
+    }
+}
+menu_cursor :: proc(w:glfw.WindowHandle,down:bool){
+    x,y:=glfw.GetCursorPos(w)
+    _,h:=glfw.GetWindowSize(w)
+    if h>0 {menu_pointer(f32(x)*720/f32(h),f32(y)*720/f32(h),down)}
+}
+
+PROFILE_PATH :: "astra-profile-v1.dat"
+read_profile :: proc()->(p:Profile){
+    data,err:=os.read_entire_file(PROFILE_PATH,context.temp_allocator)
+    if err==nil && len(data)==size_of(Profile) {copy(mem.byte_slice(&p,size_of(Profile)),data)}
+    return
+}
+write_profile :: proc(p:Profile)->bool {
+    data:=p
+    return os.write_entire_file(PROFILE_PATH,mem.byte_slice(&data,size_of(Profile)))==nil
 }

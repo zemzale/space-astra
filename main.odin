@@ -25,6 +25,7 @@ main :: proc() {
 	state.ctx = context
 
 	os_init()
+    restore_profile()
 
 	state.instance = wgpu.CreateInstance(nil)
 	if state.instance == nil {
@@ -135,8 +136,17 @@ frame :: proc "c" (dt: f32) {
 	context = state.ctx
 
 	defer free_all(context.temp_allocator)
-    advance_orbit(min(dt,0.25))
-    update(min(dt,0.05))
+    if paused {
+        count,shadow_end,eva_visible=0,0,false
+        instance_counts={}
+        aspect=f32(state.config.width)/f32(state.config.height)
+        rect(0,0,720*aspect,720,black)
+        draw_pause()
+    } else {
+        advance_orbit(min(dt,0.25))
+        update(min(dt,0.05))
+    }
+    save_changes()
     update_lighting()
     wgpu.QueueWriteBuffer(state.queue,buffer,0,&vertices[0],uint(count*size_of(Vertex)))
     surface_texture := wgpu.SurfaceGetCurrentTexture(state.surface)

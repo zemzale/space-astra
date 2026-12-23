@@ -41,6 +41,7 @@ Service :: struct {
     carrying:bool,
     carry,caught:int,
     drone,drone_axis:V,
+    last_roll:f32,
 }
 service:Service
 hatch:[6]f32
@@ -185,7 +186,9 @@ aim_socket :: proc(s:^Service)->int{
     return -1
 }
 
+ratchet_kick:f32
 settle :: proc(s:^Service){
+    if s.hit {ratchet_kick=.16}
     s.gripping=false
     s.retracting=true
     s.drag=0

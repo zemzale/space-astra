@@ -2,6 +2,7 @@ package astra
 
 
 import "vendor:wgpu"
+import "core:math"
 
 // Camera-relative data shared by the BRDF and the lens pass.
 Reflector :: struct {
@@ -15,6 +16,7 @@ Lighting :: struct {
     camera_x,camera_y:[4]f32,
     tool,glove,fingers: Eva_Pose,
     instances: [192]Eva_Pose,
+    shake: [4]f32,
 }
 lighting: Lighting
 light_buffer: wgpu.Buffer
@@ -33,7 +35,16 @@ update_lighting :: proc(){
     lighting.beam={forward.x,forward.y,forward.z,light_on ? 1 : 0}
     dir:=view(lighting.orbit.sun.xyz)
     scale:=.825/max(.01,dir.z)
-    lighting.sun_screen={.5+dir.x*scale/aspect,.5-dir.y*scale,dir.z,t}
+    // A brief flash only as the sun rises. The lens pass checks occlusion.
+    sun:=lighting.orbit.sun
+    flash:f32=0
+    if sun.z>0 {flash=smooth((sun.w+.006)/.012)*(1-smooth(sun.w/.045))}
+    lighting.sun_screen={.5+dir.x*scale/aspect,.5-dir.y*scale,dir.z,flash}
+    lighting.shake={}
+    if shake_enabled && !paused {
+        force:=.011*math.pow(impact/.46,2)+.004*math.pow(ratchet_kick/.16,2)
+        lighting.shake={force*math.sin(95*t)/aspect,force*math.cos(78*t),0,0}
+    }
     wgpu.QueueWriteBuffer(state.queue,light_buffer,0,&lighting,size_of(lighting))
 }
 

@@ -26,16 +26,18 @@ struct V {
         let z=dot(ray,lighting.beam.xyz);
         let held=pose==1u && lighting.camera_y.w>0.;
         let depth=select(z-.08,(z-.1)*.22,held);
-        return V(vec4f(x,y,depth,z),c,normal,ray,vec2f(n.w,r.w));
+        return V(vec4f(vec2f(x,y)+lighting.shake.xy*z,depth,z),c,normal,ray,vec2f(n.w,r.w));
     }
-    return V(p,c,n.xyz,r.xyz,vec2f(n.w,r.w));
+    // Visor text and the aim ray stay stable through tool and suit impacts.
+    let offset=select(vec2f(0.),lighting.shake.xy*p.w,p.z>0. && c.w>0.);
+    return V(p+vec4f(offset,0.,0.),c,n.xyz,r.xyz,vec2f(n.w,r.w));
 }
 @group(0) @binding(9) var city_map:texture_2d<f32>;
 struct Reflector { center:vec4f, wing:vec4f, normal:vec4f }
 struct Lighting {
     screen:vec4f, objects:array<Reflector,6>,
     solar:vec4f, equator_x:vec4f, equator_y:vec4f, pole:vec4f, beam:vec4f,
-    camera_x:vec4f, camera_y:vec4f, poses:array<mat4x4f,195>,
+    camera_x:vec4f, camera_y:vec4f, poses:array<mat4x4f,195>, shake:vec4f,
 }
 @group(0) @binding(8) var<uniform> lighting:Lighting;
 fn sunlight_factor()->f32 {return smoothstep(-.008,.014,lighting.solar.w);}

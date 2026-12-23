@@ -64,6 +64,25 @@ size_callback :: proc(e: js.Event) {
 @(export)
 control :: proc "c" (key:i32,down:i32,x,y:f32){
     context=state.ctx
-    input_key(key,down!=0)
-    if x!=0 || y!=0 {move_pointer(x,y)}
+    if key== -1 {if paused {menu_pointer(x,y,down!=0)}; return}
+    if key== -2 {sliding=false; if !paused {pause_game(true)}; return}
+    if key== -3 {if paused && sliding {menu_pointer(x,y,true)}; return}
+    physical_input(key,down!=0)
+    if !paused && (x!=0 || y!=0) {move_pointer(x,y)}
+}
+
+@(export)
+is_paused :: proc "c" () -> i32 {return i32(paused)}
+
+foreign import storage "fx"
+foreign storage {
+    profile_io :: proc "contextless" (ptr:rawptr, size,write:i32)->i32 ---
+}
+read_profile :: proc()->(p:Profile){
+    profile_io(&p,size_of(Profile),0)
+    return
+}
+write_profile :: proc(p:Profile)->bool {
+    data:=p
+    return profile_io(&data,size_of(Profile),1)!=0
 }

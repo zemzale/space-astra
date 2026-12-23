@@ -202,6 +202,17 @@ throw_panels :: proc(test:^testing.T){
         input_key(MOUSE,true)
         tick()
         testing.expect(test,s.carrying)
+        if n==0 {
+            // Pausing lets go of the panel without throwing it.
+            set_down(s)
+            testing.expect(test,!s.carrying && loose_count(s)==3 && s.loose[s.carry].state==.Adrift)
+            input_key(MOUSE,false)
+            tick()
+            aim_at(s.loose[s.carry].p)
+            input_key(MOUSE,true)
+            tick()
+            testing.expect(test,s.carrying)
+        }
         for _ in 0..<20 {aim_at(drone_pos(s))}
         // Lead the drone by its travel time.
         ahead:=s^
@@ -216,6 +227,94 @@ throw_panels :: proc(test:^testing.T){
         vel={}
     }
     testing.expect(test,loose_count(s)==0)
+}
+
+hull_view :: proc(i:int,v:V)->V {
+    f:=mount(i)
+    return {linalg.dot(v,f.x),linalg.dot(v,f.y),linalg.dot(v,f.z)}
+}
+
+// Called from service_loop, because the test runner is threaded and the
+// flight state is global.
+check_bubble :: proc(test:^testing.T) {
+    initial_right,initial_up,initial_forward:=right,up,forward
+    home:=jobs
+    defer {
+        right,up,forward=initial_right,initial_up,initial_forward
+        jobs=home
+        pos,vel,pack,bubble={},{},{},-1
+        boost=false
+        dispatch=0
+    }
+    // Hands off, even the fastest arrival stops well clear of the arrays.
+    boost=true
+    pos=jobs[0]-forward*20
+    vel=forward*15
+    for _ in 0..<100 {tick()}
+    range:=linalg.length(pos-jobs[0])
+    testing.expect(test,bubble==0 && vel==(V{}) && range>7 && range<BUBBLE_RADIUS)
+    boost=false
+    // Circle well outside the arrays, with the hull centred and the range kept.
+    for key in ([4]i32{'A','D',' ','C'}) {
+        start:=linalg.normalize(pos-jobs[0])
+        input_key(key,true)
+        for _ in 0..<60 {tick()}
+        input_key(key,false)
+        away:=pos-jobs[0]
+        testing.expect(test,abs(linalg.length(away)-range)<.01)
+        testing.expect(test,linalg.dot(linalg.normalize(away),start)<.6)
+        testing.expect(test,linalg.dot(forward,linalg.normalize(away))< -.999)
+        for _ in 0..<40 {tick()}
+        testing.expect(test,vel==(V{}))
+    }
+    // The same key press covers the same ground at any frame rate.
+    travel:[2]f32
+    for fps,i in ([2]int{20,120}) {
+        pos=jobs[0]-forward*9
+        vel,pack={},{}
+        input_key('W',true)
+        for _ in 0..<fps {fly(1/f32(fps));taps={}}
+        input_key('W',false)
+        travel[i]=9-linalg.length(pos-jobs[0])
+    }
+    testing.expect(test,travel[0]>1 && abs(travel[0]-travel[1])<.1)
+    // Holding forward ends against the hull, never inside it.
+    input_key('W',true)
+    for _ in 0..<200 {tick()}
+    input_key('W',false)
+    testing.expect(test,linalg.length(pos-jobs[0])>1.9)
+    // Ride along with a drifting hull.
+    pos=jobs[2]+V{0,0,9}
+    vel={}
+    tick()
+    testing.expect(test,bubble==2)
+    for _ in 0..<25 {tick()}
+    dispatch,dispatch_time=4,100
+    old,before:=jobs[2],hull_view(2,pos-jobs[2])
+    for _ in 0..<60 {tick()}
+    testing.expect(test,linalg.length(jobs[2]-old)>.5)
+    testing.expect(test,linalg.length(hull_view(2,pos-jobs[2])-before)<.01)
+    // A runaway array still spins until the player matches it.
+    dispatch=2
+    pos=jobs[3]+mount(3).z*9
+    for _ in 0..<20 {tick()}
+    still:=forward
+    for _ in 0..<20 {tick()}
+    testing.expect(test,bubble==3 && forward==still)
+    dispatch=0
+    // Turn away and fly out. The bubble lets go and drift returns.
+    away:=linalg.normalize(pos-jobs[3])
+    pos=jobs[3]+away*11
+    vel={}
+    for _ in 0..<2 {aim_at(pos+away*10)}
+    input_key('W',true)
+    for _ in 0..<40 {tick()}
+    input_key('W',false)
+    testing.expect(test,bubble<0)
+    tick()
+    drift:=vel
+    tick()
+    testing.expect(test,linalg.length(vel)>.5 && vel==drift)
 }
 
 @(test)
@@ -254,14 +353,17 @@ service_loop :: proc(test: ^testing.T) {
     vel=initial
     tick('F')
     tick()
-    testing.expect(test,service.open && vel==initial)
-    tick('X')
-    testing.expect(test,service.open && linalg.length(vel)<linalg.length(initial))
+    testing.expect(test,service.open && bubble==0 && linalg.length(vel)<linalg.length(initial))
+    for _ in 0..<40 {tick()}
+    testing.expect(test,service.open && vel==(V{}))
     vel={}
     tick(' ')
     testing.expect(test,vel.y>.13 && !service.gripping)
     tick('F')
     pos,vel={},{}
+    tick()
+    testing.expect(test,bubble<0)
+    check_bubble(test)
     // Compare 20 and 120 Hz under sustained thrust, then brake to rest.
     for fps in ([2]int{20,120}) {
         pack={}
@@ -299,19 +401,21 @@ service_loop :: proc(test: ^testing.T) {
             testing.expect(test,!service.open && !done[i] && credits==0)
             tick('F')
         }
+        // Holding station means staying put in the hull's frame, not in space.
+        testing.expect(test,linalg.dot(heading,forward)>.99 && linalg.dot(vertical,up)>.99)
+        for _ in 0..<25 {tick()}
+        held_pos,held_heading,held_up:=hull_view(i,pos-jobs[i]),hull_view(i,forward),hull_view(i,up)
         for _ in 0..<20 {tick()}
-        testing.expect(test,pos==before && forward==heading && up==vertical)
+        testing.expect(test,linalg.length(hull_view(i,pos-jobs[i])-held_pos)<.001)
+        testing.expect(test,linalg.length(hull_view(i,forward)-held_heading)<.001)
+        testing.expect(test,linalg.length(hull_view(i,up)-held_up)<.001)
         if i==0 {
             input_key('D',true)
             move_pointer(120,-70)
             for _ in 0..<6 {tick()}
             input_key('D',false)
             testing.expect(test,linalg.length(pos-before)>.05 && linalg.dot(heading,forward)<.99)
-            testing.expect(test,abs(linalg.length(vel)-.28)<.001)
-            drift:=vel
-            tick()
-            testing.expect(test,vel==drift)
-            tick(BRAKE)
+            for _ in 0..<40 {tick()}
             testing.expect(test,vel==(V{}))
         }
         f:=tool_frame(&service)
@@ -485,18 +589,17 @@ service_loop :: proc(test: ^testing.T) {
 @(test)
 thruster_impulses :: proc(test:^testing.T){
     v:=V{1,2,-3}
-    testing.expect(test,jet_impulse(v,{},false,false,false)==(V{}))
-    dv:=jet_impulse(v,{1,0,0},false,false,false)
+    testing.expect(test,jet_impulse(v,{},false,false)==(V{}))
+    dv:=jet_impulse(v,{1,0,0},false,false)
     testing.expect(test,dv.x>0 && dv.y==0 && dv.z==0)
-    diagonal:=jet_impulse({},{1,1,1},false,false,false)
+    diagonal:=jet_impulse({},{1,1,1},false,false)
     testing.expect(test,abs(linalg.length(diagonal)-dv.x)<.0001)
-    testing.expect(test,jet_impulse({},{1,0,0},false,false,true).x>dv.x)
-    testing.expect(test,jet_impulse({},{1,0,0},false,true,true).x<dv.x)
-    testing.expect(test,jet_impulse({0,0,7},{0,0,1},false,true,false)==(V{}))
+    testing.expect(test,jet_impulse({},{1,0,0},false,true).x>dv.x)
+    testing.expect(test,jet_impulse({0,0,8},{0,0,1},false,false)==(V{}))
     slow:=V{1,0,0}
-    testing.expect(test,jet_impulse(slow,{},true,true,true).x<jet_impulse(slow,{},true,true,false).x)
+    testing.expect(test,jet_impulse(slow,{},true,true)== -slow)
     for _ in 0..<6 {
-        step:=jet_impulse(v,{},true,false,false)
+        step:=jet_impulse(v,{},true,false)
         testing.expect(test,linalg.dot(v+step,v)>=0 && linalg.length(v+step)<=linalg.length(v))
         v+=step
     }

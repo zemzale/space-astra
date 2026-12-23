@@ -1,4 +1,5 @@
 package astra
+import "core:fmt"
 import "core:math"
 import "core:math/linalg"
 
@@ -42,6 +43,7 @@ drone_place :: proc(s:^Service,i:int){
     f:=mount(i)
     s.drone=f.p-f.x*9+f.z*5.5
     s.drone_axis=f.y
+    s.last_roll=roll(i)
 }
 drone_pos :: proc(s:^Service)->V {
     d:=f32(level())
@@ -57,6 +59,16 @@ free_panel :: proc(s:^Service){
         axis=linalg.normalize(f.x*.6+f.y+f.z*.3),goal=pos-f.x*2.1+f.z*.7,
     }
 }
+// Pausing clears every key. Let go gently instead of throwing.
+set_down :: proc(s:^Service){
+    if !s.carrying {return}
+    part:=&s.loose[s.carry]
+    part.state=.Adrift
+    part.goal=part.p+forward*.6
+    part.axis=up
+    s.carrying=false
+}
+grab_hint :: proc()->string {return fmt.tprintf("HOLD LMB OR %s TO GRAB THE PANEL",key_name('R'))}
 loose_count :: proc(s:^Service)->(n:int){
     for part in s.loose {if part.state!=.None {n+=1}}
     return
@@ -82,6 +94,21 @@ drop_panels :: proc(s:^Service){
 // Returns true while a panel occupies both hands.
 salvage_step :: proc(s:^Service,dt:f32)->bool {
     s.net_flash=max(0,s.net_flash-dt)
+    // The suit rides along with the tumbling wreck, so the drone and the
+    // loose panels turn with it too.
+    f:=mount(s.job)
+    a:=s.last_roll-roll(s.job)
+    drone_place(s,s.job)
+    for &part in s.loose {
+        if part.state==.None {continue}
+        part.p=f.p+rotate_axis(part.p-f.p,f.z,a)
+        if part.state!=.Thrown {part.goal=f.p+rotate_axis(part.goal-f.p,f.z,a)}
+        else {part.goal=rotate_axis(part.goal,f.z,a)}
+        part.v=rotate_axis(part.v,f.z,a)
+        part.x=rotate_axis(part.x,f.z,a)
+        part.y=rotate_axis(part.y,f.z,a)
+        part.axis=rotate_axis(part.axis,f.z,a)
+    }
     if !s.carrying && !s.gripping && !s.retracting && s.stage==0 && grip_pressed() && aim_socket(s)<0 {
         if i:=aim_panel(s); i>=0 {
             s.carrying=true
@@ -118,7 +145,7 @@ salvage_step :: proc(s:^Service,dt:f32)->bool {
                 part.v=forward*(4+6*s.throw)+vel
                 if !boots && !matching {vel-=forward*(.12+.3*s.throw)}
                 s.carrying=false
-                play_cue(.Jet)
+                play_cue(.Contact)
             }
         case .Thrown:
             // Blend out the low release height, then coast in a straight line.
@@ -180,8 +207,8 @@ draw_salvage :: proc(s:^Service){
 
 salvage_hud :: proc(s:^Service){
     cx:=360*aspect
-    for i in 0..<3 {rect(41+f32(i)*24,97,19,5,i<s.caught ? cyan : V{.14,.22,.29})}
-    label(119,94,"NETTED",MUTED,1.5)
+    for i in 0..<3 {rect(41+f32(i)*24,88,19,5,i<s.caught ? cyan : V{.14,.22,.29})}
+    label(119,85,"NETTED",MUTED,1.5)
     flying:=false
     for part in s.loose {
         if part.state==.Adrift {marker(part.p,"PANEL",orange)}

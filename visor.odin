@@ -27,16 +27,16 @@ visor :: proc(best:int,d:f32){
             }
         }
     }
-    if radio_time>0 {centered(109,radio_text,cyan)}
+    if radio_time>0 && !service.open {centered(109,radio_text,cyan)}
     if dispatch>0 {
         j:=dispatch_job[dispatch]
         if !service.open || service.job!=j {marker(jobs[j],fmt.tprintf("SOS %d S",int(dispatch_time)),orange)}
         else {centered(193,fmt.tprintf("%s  /  %d S",calls[dispatch],int(dispatch_time)),orange)}
     }
-    if boots {centered(511,"B  /  RELEASE MAG BOOTS",cyan)}
-    else if tethered {centered(518,"T  /  RELEASE TETHER",orange)}
+    if boots {centered(511,fmt.tprintf("%s  /  RELEASE MAG BOOTS",key_name('B')),cyan)}
+    else if tethered {centered(518,fmt.tprintf("%s  /  RELEASE TETHER",key_name('T')),orange)}
     if service.open && dispatch==2 && service.job==3 && !boots {
-        centered(556,matching ? "MATCHED  /  KEEP HOLDING M" : "WITHIN 3 M  /  HOLD M TO MATCH ROLL",cyan)
+        centered(556,matching ? fmt.tprintf("MATCHED  /  KEEP HOLDING %s",key_name('M')) : fmt.tprintf("WITHIN 3 M  /  HOLD %s TO MATCH ROLL",key_name('M')),cyan)
     }
     if service.open {best_job:=service.job
         if scan && !service.solved {
@@ -45,19 +45,17 @@ visor :: proc(best:int,d:f32){
             if best_job%2==1 {point=work_point(f,socket(false,service.clamps),BOLT_Z)}
             if service.stage==0 || !service.coupled {marker(point,"SCAN",cyan)}
         }
-        if completed>0 && !help && !service.gripping {label(40,126,"H  /  HELP",MUTED,1.5)}
+        if completed>0 && !help && !service.gripping {label(40,126,fmt.tprintf("%s  /  HELP",key_name('H')),MUTED,1.5)}
     } else if !shop && !docked {
         r:=linalg.length(pos-dock)
-        if r<4 {centered(441,"J  /  DOCK AT WORKSHOP",cyan)}
+        if r<4 {centered(441,fmt.tprintf("%s  /  DOCK AT WORKSHOP",key_name('J')),cyan)}
         else {marker(dock,fmt.tprintf("BASE %d M",int(r)),dispatch_paid>0 ? orange : MUTED)}
         if best>=0 && d<40 {
             closing:=linalg.dot(vel,(jobs[best]-pos)/max(d,.001))
-            stop:=linalg.length(vel)*PULSE_INTERVAL*(1+linalg.length(vel)/(2*(boost ? 1.5 : .98)))
-            warn:=closing>.55 && d-2.2<stop
-            label(cx*2-231,98,fmt.tprintf("CLOSING %d CM/S",int(closing*100)),warn ? orange : white,1.68)
-            if warn {centered(402,"X  /  BRAKE NOW",orange)}
+            if bubble>=0 {label(cx*2-231,98,fmt.tprintf("LOCKED TO AS-%02d",bubble+1),cyan,1.68)}
+            else {label(cx*2-231,98,fmt.tprintf("CLOSING %d CM/S",int(closing*100)),white,1.68)}
         }
-        if help {centered(210,"B BOOTS / V SCAN / L LIGHT / T TETHER / G STABILIZE",cyan)}
+        if help {centered(210,fmt.tprintf("%s BOOTS / %s SCAN / %s LIGHT / %s TETHER / %s STABILIZE",key_name('B'),key_name('V'),key_name('L'),key_name('T'),key_name('G')),cyan)}
     }
     if service.reach<.01 && service.stage==0 {
         v:=view(wrist-pos)-V{0,0,.079}

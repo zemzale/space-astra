@@ -8,17 +8,17 @@ rect :: proc(x,y,w,h:f32,c:V){
         emit({(x+w*f32(q&1))/(360*aspect)-1,1-(y+h*f32(q>>1))/360,0,1},c)
     }
 }
+alphabet :: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+/"
+// Rajdhani SemiBold outlines, stored as two bytes per triangle vertex.
+glyph_mesh := #load("hud.mesh",string)
+offsets := [?]int{0,114,240,468,534,738,906,1170,1374,1434,1578,1752,1848,2058,2214,2286,2364,2478,2592,2946,3078,3222,3330,3534,3726,3858,4014,4086,4188,4434,4776,4878,5166,5262,5364,5538,5634,5694,5850,5922}
 label :: proc(x,y:f32,msg:string,c:V,s:f32=2){
-    alphabet :: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+/"
-    // Rajdhani SemiBold outlines, stored as two bytes per triangle vertex.
-    mesh := #load("hud.mesh",string)
-    offsets := [?]int{0,114,240,468,534,738,906,1170,1374,1434,1578,1752,1848,2058,2214,2286,2364,2478,2592,2946,3078,3222,3330,3534,3726,3858,4014,4086,4188,4434,4776,4878,5166,5262,5364,5538,5634,5694,5850,5922}
     for ch,i in msg {
         for letter,j in alphabet {
             if ch!=letter {continue}
             for k:=offsets[j]; k<offsets[j+1]; k+=2 {
-                px:=x+s*(5.65*f32(i)+2.4+(f32(mesh[k])-128)/25)
-                py:=y+s*(f32(mesh[k+1])-20)/21
+                px:=x+s*(5.65*f32(i)+2.4+(f32(glyph_mesh[k])-128)/25)
+                py:=y+s*(f32(glyph_mesh[k+1])-20)/21
                 emit({px/(360*aspect)-1,1-py/360,0,1},c)
             }
         }
@@ -141,6 +141,7 @@ update :: proc(dt:f32){
         } else {y=clamp(y-1160/v.z,92,590)}
         color:=i%2==0 ? cyan : orange
         if best==i {
+            if radio_time>0 && y<145 && abs(x-cx)<245 {y=145}
             rect(x-39,y-8,78,27,black)
             label(x-29,y,fmt.tprintf("%dM",int(linalg.length(p-pos)+.5)),color)
         }
@@ -155,26 +156,29 @@ update :: proc(dt:f32){
     else if lighting.orbit.sun.w<.09 {
         phase=lighting.orbit.sun.z>0 ? "DAWN" : "DUSK"
     }
-    label(45,80,fmt.tprintf("420 KM  /  %s  /  O %dX",phase,rates[rate_index]),white,1.45)
+    label(45,80,fmt.tprintf("420 KM  /  %s  /  %s %dX",phase,key_name('O'),rates[rate_index]),white,1.45)
     rect(cx*2-232,22,208,60,black)
     label(cx*2-216,32,fmt.tprintf("%d CR   %d DONE",credits,completed),white)
     motion_hud(cx*2-220,58)
     if shop || docked {draw_shop();return}
     if streak>=2 {label(38,142,fmt.tprintf("CLEAN STREAK  %d",streak),streak>=STREAK ? orange : cyan,1.55)}
-    label(38,120,"U  /  EQUIPMENT    H  /  HELP",MUTED,1.55)
+    label(38,120,fmt.tprintf("%s EQUIP   %s HELP   P PAUSE",key_name('U'),key_name('H')),MUTED,1.55)
     if notice>0 && !ready {centered(488,message,cyan)}
     else if ready {
-        centered(488,best%2==0 ? "F  /  INSPECT HULL" : "F  /  INSPECT WRECK",white)
+        centered(488,fmt.tprintf("%s  /  INSPECT %s %02d",key_name('F'),best%2==0 ? "HULL" : "WRECK",best+1),white)
     } else {
-        centered(550,fmt.tprintf("%s  /  %d M",best%2==0 ? "REPAIR" : "SALVAGE",int(near+.5)),best%2==0 ? cyan : orange)
+        centered(550,fmt.tprintf("AS-%02d  /  %s  /  %d M",best+1,best%2==0 ? "REPAIR" : "SALVAGE",int(near+.5)),best%2==0 ? cyan : orange)
     }
     upgrade_feedback()
     fade:=help ? f32(1) : 1-smooth((t-26)/6)
     if fade<=0 || (!help && completed>0) {return}
-    if cx>=480 {
-        centered(637,"WASD THRUST   SPACE UP   C DOWN   X BRAKE",white*fade)
-        centered(670,"MOUSE LOOK   Q/E ROLL   F INSPECT",cyan*fade)
+    if bubble>=0 {
+        centered(cx>=480 ? 637 : 588,fmt.tprintf("%s/%s IN/OUT  %s/%s AROUND  %s/%s OVER",key_name('W'),key_name('S'),key_name('A'),key_name('D'),key_name(' '),key_name('C')),white*fade)
+        if cx>=480 {centered(670,fmt.tprintf("RELEASE TO HOLD   %s/%s ROLL   %s INSPECT",key_name('Q'),key_name('E'),key_name('F')),cyan*fade)}
+    } else if cx>=480 {
+        centered(637,fmt.tprintf("%s%s%s%s THRUST   %s UP   %s DOWN   %s BRAKE",key_name('W'),key_name('A'),key_name('S'),key_name('D'),key_name(' '),key_name('C'),key_name('X')),white*fade)
+        centered(670,fmt.tprintf("MOUSE LOOK   %s/%s ROLL   %s INSPECT",key_name('Q'),key_name('E'),key_name('F')),cyan*fade)
     } else {
-        centered(588,"SPACE UP   C DOWN   Q/E ROLL   X BRAKE",white*fade)
+        centered(588,fmt.tprintf("%s UP  %s DOWN  %s BRAKE",key_name(' '),key_name('C'),key_name('X')),white*fade)
     }
 }

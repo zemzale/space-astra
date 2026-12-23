@@ -25,6 +25,7 @@ transmit :: proc(msg:string){
 }
 reset_dispatch :: proc(){
     dispatch=0
+    bubble= -1
     dock=pos-right*11+forward*5
     spin=0
     recorder=false
@@ -63,13 +64,14 @@ nearest :: proc()->(best:int,d:f32){
     return
 }
 eva_step :: proc(dt:f32){
+    ratchet_kick=max(0,ratchet_kick-dt)
     impact=max(0,impact-dt)
     radio_time-=dt
     breath-=dt
     cooldown-=dt
     if breath<=0 {
         breath=4.8
-        if t<1 {transmit("CONTROL  /  APPROACH THE CYAN TARGET")}
+        if t<1 && completed==0 {transmit("CONTROL  /  APPROACH THE CYAN TARGET")}
         else if pack.age>.6 && !service.gripping && radio_time<0 {play_cue(.Breath)}
     }
     if cooldown<=0 && abs(roll_rate)>.8 && pack.age>.4 {play_cue(.Creak);cooldown=3}
@@ -104,12 +106,12 @@ eva_step :: proc(dt:f32){
             transmit("CONTROL  /  PRIORITY BONUS PAID")
         }
     }
-    if docked {return}
+    if docked {bubble= -1;return}
     suit_clearance(dock,2.1)
     best,d:=nearest()
     if service.open {best=service.job;d=linalg.length(pos-jobs[best]);shop=false}
     matching=false
-    if best<0 {boots=false;tethered=false;return}
+    if best<0 {boots=false;tethered=false;bubble= -1;return}
     if boots && done[anchor] {boots=false}
     if tethered && done[rope] {tethered=false}
     if taps['B'] && kit[0] {
@@ -132,17 +134,12 @@ eva_step :: proc(dt:f32){
     matching=service.open && service.job==3 && dispatch==2 && pressed('M') && d<3
     if boots || matching {
         j:=boots ? anchor : best
-        f:=mount(j)
-        // Follow the same angular displacement as the bus, including the visor.
-        a:=roll(j)-previous_roll[j]
         if matching {vel={}}
-        offset:=pos-f.p
-        pos=f.p+rotate_axis(offset,f.z,-a)
-        forward=linalg.normalize(rotate_axis(forward,f.z,-a))
-        up=linalg.normalize(linalg.cross(forward,rotate_axis(right,f.z,-a)))
-        right=linalg.cross(up,forward)
+        bubble= -1
+        follow_roll(j,1)
         return
     }
+    bubble_step(best,d,dt)
     idle:= !pressed('W') && !pressed('S') && !pressed('A') && !pressed('D') && !pressed(ASCEND) && !descending()
     if tethered {
         delta:=jobs[rope]-pos
@@ -164,12 +161,12 @@ rotate_axis :: proc(v,n:V,a:f32)->V {
 draw_shop :: proc(){
     rect(24,104,332,555,black)
     rect(24,104,332,38,PANEL)
-    label(40,115,docked ? "WORKSHOP  /  J UNDOCK" : "EQUIPMENT  /  U CLOSE",cyan,1.8)
+    label(40,115,docked ? fmt.tprintf("WORKSHOP  /  %s UNDOCK",key_name('J')) : fmt.tprintf("EQUIPMENT  /  %s CLOSE",key_name('U')),cyan,1.8)
     label(285,115,fmt.tprintf("%d CR",credits),white,1.55)
     upgrade_row(164,"1","POWER WRENCH","2X TORQUE  /  WIDER ARC",WRENCH_COST,power)
     upgrade_row(225,"2","THRUSTERS","15 M/S  /  STRONGER BRAKES",JET_COST,boost)
     for installed,i in kit {
-        upgrade_row(286+61*f32(i),fmt.tprintf("%d",3+i),names[i],benefits[i],prices[i],installed)
+        upgrade_row(286+61*f32(i),fmt.tprintf("%d",3+i),names[i],i<5 ? fmt.tprintf("%s%s",key_name(benefits[i][0]),benefits[i][1:]) : benefits[i],prices[i],installed)
     }
     upgrade_feedback()
 }

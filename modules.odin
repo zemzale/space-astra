@@ -1,5 +1,6 @@
 package astra
 import "core:math"
+import "core:fmt"
 import "core:math/linalg"
 
 // Steady Hands. The core and the cable plug have mass. The glove drags them
@@ -138,7 +139,8 @@ haul_step :: proc(s:^Service,dt:f32){
         rotate_suit(math.atan2(look_at.x,look_at.z)*turn,math.atan2(look_at.y,linalg.length(look_at.xz))*turn,0)
         // Move across the visor, whatever way up the player floats.
         keyed:=UV{f32(int(keys['D']))-f32(int(keys['A'])),f32(int(keys['W']))-f32(int(keys['S']))}*(.34*dt)
-        w:=right*(s.nudge.x*.0015+keyed.x)+up*(keyed.y-s.nudge.y*.0015)
+        gain:=f32(sensitivity)*.000015
+        w:=right*(s.nudge.x*gain+keyed.x)+up*(keyed.y-s.nudge.y*gain)
         s.hand+={linalg.dot(w,f.x),linalg.dot(w,f.y)}
         lead:=s.hand-s.body
         if linalg.length(lead)>.15 {s.hand=s.body+linalg.normalize(lead)*.15}
@@ -317,8 +319,8 @@ module_hud :: proc(s:^Service){
     cx:=360*aspect
     if s.stage<6 {
         limit:=scrape_limit()
-        for i in 0..<limit {rect(41+f32(i)*24,97,19,5,i<s.scrapes ? FAULT : cyan)}
-        label(47+f32(limit)*24,94,s.scrapes>limit ? "BONUS LOST" : "SCRAPES LEFT",s.scrapes>limit ? FAULT : MUTED,1.5)
+        for i in 0..<limit {rect(41+f32(i)*24,88,19,5,i<s.scrapes ? FAULT : cyan)}
+        label(47+f32(limit)*24,85,s.scrapes>limit ? "BONUS LOST" : "SCRAPES LEFT",s.scrapes>limit ? FAULT : MUTED,1.5)
     }
     if hatch[s.job]<.99 {centered(628,"BAY OPENING",cyan);return}
     if s.holding {
@@ -334,7 +336,9 @@ module_hud :: proc(s:^Service){
     marker(module_target(s),"",orange)
     centered(625,tasks[s.stage],orange)
     if module_ready(s) {
-        centered(667,hauling() ? "HOLD LMB OR R  /  THEN MOVE THE MOUSE" : "HOLD LMB OR R",cyan)
+        highlight_part(module_target(s),.10)
+        hold:=fmt.tprintf("HOLD LMB OR %s",key_name('R'))
+        centered(667,hauling() ? fmt.tprintf("%s  /  THEN MOVE THE MOUSE",hold) : hold,cyan)
         if !hauling() {arc({cx,360},22,4,-1.57,TAU*s.progress,cyan)}
-    } else {centered(667,"FACE FRONT BAY  /  AIM AT RING  /  BRAKE",white)}
+    } else {centered(667,"FACE FRONT BAY  /  AIM AT RING  /  HOLD STILL",white)}
 }

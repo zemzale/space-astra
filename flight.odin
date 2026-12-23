@@ -19,8 +19,9 @@ rotate_suit :: proc(yaw,pitch,bank:f32){
     right=linalg.cross(up,forward)
 }
 look :: proc(x,y:f32){
-    neck=clamp(neck+y*LOOK_GAIN,-.45,1.42)
-    rotate_suit(x*LOOK_GAIN,-y*LOOK_GAIN,0)
+    gain:=f32(sensitivity)*.01*LOOK_GAIN
+    neck=clamp(neck+y*gain,-.45,1.42)
+    rotate_suit(x*gain,-y*gain,0)
 }
 
 roll_suit :: proc(dt:f32){
@@ -52,33 +53,35 @@ pack:Pack
 
 // Impulses are changes in velocity in the local orbital frame. Turning
 // the visor changes the next firing direction, never the existing drift.
-jet_impulse :: proc(v,command:V,braking,precision,upgraded:bool)->V {
+jet_impulse :: proc(v,command:V,braking,upgraded:bool)->V {
     speed:=linalg.length(v)
     if braking {
         // Match the remaining speed on the last pulse, without reversing.
         dv:f32=upgraded ? 1.5 : .98
-        if precision && speed<=1.5 {dv=upgraded ? .45 : .30}
         if speed<=dv {return -v}
         return -v*(dv/speed)
     }
     if command==(V{}) {return {}}
-    dv:f32=precision ? .14 : (upgraded ? .88 : .54)
-    limit:f32=precision ? 1.5 : (upgraded ? 15 : 8)
+    dv:f32=upgraded ? .88 : .54
+    limit:f32=upgraded ? 15 : 8
     next:=v+linalg.normalize(command)*dv
-    // Limit powered acceleration only. Changing modes cannot shed speed.
+    // Limit powered acceleration only. Thrusting cannot shed speed.
     ceiling:=max(speed,limit)
     if linalg.length(next)>ceiling {next=linalg.normalize(next)*ceiling}
     return next-v
 }
 
+clear_hulls :: proc(){
+    for p,i in jobs {
+        if !done[i] && linalg.length(pos-p)<5.5 {avoid_satellite(i)}
+    }
+}
 coast :: proc(dt:f32){
     // Short substeps keep a boosted suit from tunneling through a panel.
     steps:=1+int(linalg.length(vel)*dt/.19)
     for _ in 0..<steps {
         pos+=vel*(dt/f32(steps))
-        for p,i in jobs {
-            if !done[i] && linalg.length(pos-p)<5.5 {avoid_satellite(i)}
-        }
+        clear_hulls()
     }
 }
 
@@ -101,12 +104,22 @@ fly :: proc(dt:f32){
     }
     brake:=pressed(BRAKE)
     vertical:=f32(int(pressed(ASCEND))-int(descending()))
-    command:=forward*(move[0]-move[1])+right*(move[3]-move[2])+up*vertical
+    ahead:=move[0]-move[1]
+    strafe:=move[3]-move[2]
+    command:=forward*ahead+right*strafe+up*vertical
+    // An idle tether reels the suit in, so leave its velocity alone.
+    reeling:=tethered && !brake && command==(V{})
+    if bubble>=0 && !gripping && !reeling {
+        bubble_fly(ahead,strafe,vertical,brake,dt)
+        return
+    }
     if gripping || (!brake && command==(V{})) {
         pack.cooldown=0
         coast(dt)
         return
     }
+    // Sound follows the controls, not the pulses, so held thrust is steady.
+    if !brake || vel!=(V{}) {sound_jet()}
     // A fresh tap fires immediately, even between frames. A held key
     // repeats on the pulse clock, independent of the render frame rate.
     fresh:=taps[BRAKE] || (!brake && (taps['W'] || taps['S'] || taps['A'] ||
@@ -116,13 +129,12 @@ fly :: proc(dt:f32){
     remaining:=min(dt,-pack.cooldown)
     if remaining<dt {coast(dt-remaining)}
     pack.cooldown+=PULSE_INTERVAL
-    impulse:=jet_impulse(vel,command,brake,service.open,boost)
+    impulse:=jet_impulse(vel,command,brake,boost)
     if linalg.length(impulse)>.00001 {
         vel+=impulse
         pack.impulse=impulse
         pack.age=remaining
         pack.braking=brake
-        play_cue(.Jet)
     } else if brake {vel={}}
     coast(remaining)
 }
@@ -130,6 +142,7 @@ fly :: proc(dt:f32){
 // The glove lags the accelerating suit, then settles as it coasts.
 glove_lag :: proc()->V {
     shake:=V{math.sin(95*t),math.cos(78*t),0}*(impact*.034)
+    if !shake_enabled {shake={}}
     if pack.age>.55 {return shake}
     spring:=math.sin(20*pack.age)*math.exp(-10*pack.age)
     return shake-view(pack.impulse)*V{.026,.026,.057}*spring
@@ -140,7 +153,8 @@ motion_hud :: proc(x,y:f32){
     cm:=int(speed*100+.5)
     firing:=pack.age<PULSE_INTERVAL && pack.impulse!=(V{})
     mode:=cm==0 ? "STILL" : "DRIFT"
-    if firing {mode=pack.braking ? "BRAKE" : "THRUST"}
+    if bubble>=0 {mode=cm==0 ? "HOLD" : (orbiting ? "ORBIT" : "MOVE")}
+    else if firing {mode=pack.braking ? "BRAKE" : "THRUST"}
     color:=firing && pack.braking ? orange : cyan
     if service.gripping || service.holding || service.carrying {mode="GRIP"}
     label(x,y,mode,color,1.66)

@@ -1,7 +1,15 @@
 # ASTRA
 
-Launch Astra.exe with glfw3.dll and wgpu_native.dll alongside it. Escape exits.
+Launch Astra.exe with glfw3.dll and wgpu_native.dll alongside it. Escape exits. On Linux, run `./astra`.
 For browser play, run `python -m http.server 8764 --bind 127.0.0.1 --directory web` and open http://127.0.0.1:8764 in WebGPU-enabled Chrome or Edge. Click to capture the mouse. Escape releases it.
+
+## Pause, settings and saves
+
+Press **P** to pause or resume. The browser also pauses when it loses focus or mouse capture. Use the mouse or arrow keys and Enter to adjust sensitivity, toggle camera shake or select a binding. Press a letter or Space to assign it. Assigning a key already in use swaps the two bindings. **P** cancels a pending assignment. Restore Defaults resets controls and effects without erasing progress.
+
+The 21 actions in the menu can be rebound. **P**, number keys for purchases, Ctrl as a second descent key and the left mouse button for gripping stay fixed. The controls below are the defaults.
+
+The game automatically saves completed jobs, sector, credits, upgrades, priority time and banked bonuses. Reopening starts you at a safe sector entry point. Unfinished repairs, the current flight path and the orbital clock restart. Browser saves use local storage on the current site, so the two domains have separate saves. Windows saves to `astra-profile-v1.dat` in the working directory. If saving is unavailable the pause menu shows a warning.
 
 ## Six degrees of freedom
 
@@ -11,40 +19,52 @@ Tap WASD for a short thruster burst, **Space** to rise or **C** to descend. Ctrl
 
 Tap **X** to brake along your current trajectory. Hold **X** to stop without reversing. The upper right display shows speed relative to the satellites. The dot shows your drift direction relative to the visor. A hollow dot means you are drifting backward.
 
-Tap F within five meters for smaller, more precise bursts. You keep your approach velocity, so start braking before you reach the hull. Press **F** again to exit inspection and abandon the current attempt.
+Press **F** within five meters to inspect. Press **F** again to exit inspection and abandon the current attempt.
+
+### Local control near a satellite
+
+Within 12 m of an open job the suit switches to local control and brakes your approach for you. The upper right display shows **LOCKED TO AS-xx**. You now move relative to the satellite and are carried along with its drift and tumble.
+
+- **W / S** fly toward or away from where you look.
+- **A / D** circle around the satellite and **Space / C** circle over and under it. Your view turns with you, so the hull stays in sight. If you look away from the satellite these keys strafe instead.
+- Release the keys to hold position. Movement gets slower and finer near the hull.
+
+Fly past 13 m to return to free flight. The runaway array priority job still spins under you until you match its roll. Local control pauses next to the workshop, and while a tether is attached to another satellite.
+
+Watch for extended solar panels when approaching from the side.
 
 ## First-person wrench controls
 
-Approach the exposed side of a fastener within 1.65 meters and slow to 0.55 m/s or less. The center reticle turns amber when you can grip. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
+Approach the exposed side of a fastener within 1.65 meters and hold still (0.55 m/s or less). The reticle turns amber and cyan brackets mark the fastener you can grip. Match the AS number on the optical cover to the objective. Hold the left mouse button or **R** to brace against the satellite. While gripping, horizontal mouse motion or A/D turns the wrench. Release to lift it away.
 
 - **Inspect** the lower hull or aft radiator for an amber ring throwing sparks. Pull left until it clicks and the ring turns cyan. Fly around to the open bay on the front.
 - **Repair** the circuit by connecting IN to OUT. Pull left to turn a relay clockwise or right to turn it back. Each full pull is a quarter turn. An incomplete stroke springs back. The coupler does not count toward the turn budget.
 - **Watch the surge.** Power creeps in from IN once the board is exposed and turns connected relays amber. The timer shows how long until it reaches a gap. If it does, the breaker trips. You lose the bonus but keep the job. Completing the route sends the charge straight through.
 - **Salvage** a wreck by locating its open bay. Aim at the amber clamp and pull right. Release when the white index is inside the highlighted arc. The spring fights back and the arc wanders. If the strain bar fills, the clamp snaps shut. A miss costs the bonus but keeps released clamps.
-- **Throw the panels.** Each freed panel floats up beside you. Aim at it and hold the left mouse button or **R** to grab it, face the collector drone, then let go. A longer hold gives a faster throw. The throw pushes you back unless your boots are locked. Panels you ignore drift away after 20 seconds. Press **F** to finish early once all clamps are off.
+- **Throw the panels.** Each freed panel floats up beside you. Aim at it and hold the left mouse button or **R** to grab it, face the collector drone, then let go. A longer hold gives a faster throw. The throw nudges you back unless your boots are locked. Panels you ignore drift away after 20 seconds. Press **F** to finish early once all clamps are off.
 
 Relay boards are random and always solvable within the turn budget. Each sector up to the fifth gets harder. Relays burn out, a second output appears, slots bend and gain live wires, and the drone moves faster.
 
 ## Suit upgrades
 
-Each completed job pays one credit. Clean work earns one extra credit. For repairs, stay within the turn budget and scrape limit without tripping the breaker. For salvage, release every clamp without a miss. Netting two panels pays one more credit, and netting all three pays two. From the third clean job in a row, each one adds another credit. Abandoning a botched attempt ends the streak. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. It stays active for the session.
+Each completed job pays one credit. Clean work earns one extra credit. For repairs, stay within the turn budget and scrape limit without tripping the breaker. For salvage, release every clamp without a miss. Netting two panels pays one more credit, and netting all three pays two. From the third clean job in a row, each one adds another credit. Abandoning a botched attempt ends the streak. Press **U** to see equipment prices and benefits. Affordable upgrades appear in amber. Press **H** to toggle flight hints. Press the number key in flight to install an upgrade. Installed upgrades are saved automatically.
 
 - **1 / Power wrench / 2 CR** adds a motor with cyan lights. Repairs take half the pull distance. The tool also pre-aligns a relay and widens the salvage window.
-- **2 / Thrusters / 3 CR** increases top speed from 8 to 15 m/s with stronger bursts and brakes. Inspection keeps small directional bursts and gains stronger braking.
+- **2 / Thrusters / 3 CR** increases top speed from 8 to 15 m/s with stronger bursts and brakes. Local control is 40 percent faster.
 - **3 / Magnetic boots / 2 CR**. Press **B** within 2.6 m to lock to the hull. Press again to leave.
 - **4 / Scanner / 2 CR**. Toggle **V** during inspection to locate the active work site through the hull.
 - **5 / Floodlight / 2 CR**. Toggle **L** to illuminate the area in front of the visor.
 - **6 / Tether / 3 CR**. Press **T** within 35 m of a target. Release thrust to reel in, hold **X** to brake, or press T again to disconnect.
-- **7 / Stabilizer / 3 CR**. Toggle **G** to brake automatically when you release thrust.
+- **7 / Stabilizer / 3 CR**. Toggle **G** to brake automatically when you release thrust in free flight.
 - **8 / Tool belt / 4 CR**. The driver opens access panels twice as fast, and the damped grabber steadies cores and cables.
 
 ## Field work and dispatch
 
-Two repair jobs per sector need a core replacement. After tightening the coupler, face the open front bay and aim at the ring. Hold the left mouse button or **R** to unscrew the plate. Then hold it on the failed core and move the mouse to guide the core out through the slot. WASD also works while holding. The core has mass, so it swings behind your hand and keeps drifting if you let go. Hard knocks against the walls count as scrapes. From sector three, live wires pulse across the slot. Wait for a gap. Guide the new core back in, then grab the loose cable and ease its plug into the socket slowly. Finish by routing the relays.
+Two repair jobs per sector need a core replacement. After tightening the coupler, face the open front bay and aim at the ring. Hold the left mouse button or **R** to unscrew the plate. Then hold it on the failed core and move the mouse to guide the core out through the slot. The movement keys also work while holding. The core has mass, so it swings behind your hand and keeps drifting if you let go. Hard knocks against the walls count as scrapes. From sector three, live wires pulse across the slot. Wait for a gap. Guide the new core back in, then grab the loose cable and ease its plug into the socket slowly. Finish by routing the relays.
 
 After the first job in each sector, Control offers one optional priority assignment. Follow the orange SOS ring. Retrieve a recorder with **R** before salvaging the beacon wreck, match a runaway array by holding **M** within 3 m during inspection or using magnetic boots, intercept a drifting hull, or restore power before eclipse. The priority window lasts up to 210 simulation seconds. A missed window leaves the ordinary job available.
 
-Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Bonuses carry between sectors for this session. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second. Brake early when approaching the arrays.
+Each priority completion banks 3 extra credits. Fly to **BASE** and press **J** within 4 m to dock, collect bonuses and shop. Press **J** to undock. Uncollected bonuses carry between sectors. The wrist display shows credits, completed jobs and a speed bar. Closing speed on the visor is in centimeters per second.
 
 ## Orbit
 
@@ -61,7 +81,19 @@ With the build prerequisites below, Node.js and access to the Cloudflare project
 
 Before building, run `python -m pip install Pillow` and `python prepare_assets.py` from the project directory. The script downloads Earth maps. Existing files are preserved. See [asset credits](web/credits.txt). For Windows, supply the matching GLFW and wgpu-native DLLs separately.
 
-Built with Odin dev-2026-12 and vendor:wgpu. The native build uses wgpu-native v29.0.1.1 shared libraries installed under Odin's vendor/wgpu/lib. Run build.bat for Windows and build_web.bat for WebAssembly. Run `odin test . -define:WGPU_SHARED=true` to check progression.
+Built with Odin dev-2026-12 and vendor:wgpu. The native build uses wgpu-native v29.0.1.1 shared libraries installed under Odin's vendor/wgpu/lib. Run build.bat for Windows, build.sh for Linux, and build_web.bat or build_web.sh for WebAssembly. Run `odin test . -define:WGPU_SHARED=true` to check progression. On Linux, leave out the define.
+
+On Linux, install GLFW 3 (`sudo apt install libglfw3-dev` on Debian and Ubuntu), clang and a Vulkan driver. Then add two libraries to Odin once per Odin install. This example is for x86-64:
+
+```sh
+ODIN_ROOT="$(odin root)"
+WGPU=wgpu-linux-x86_64-release
+curl -fLO "https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/$WGPU.zip"
+unzip "$WGPU.zip" -d "$ODIN_ROOT/vendor/wgpu/lib/$WGPU"
+"$ODIN_ROOT/vendor/miniaudio/src/build_miniaudio.sh"
+```
+
+wgpu-native and miniaudio are linked into the `astra` binary, so running it only needs GLFW and a Vulkan driver.
 
 The platform and GPU setup adapts the Odin examples project (wgpu/glfw-triangle). Browser runtime files come from Odin. The HUD uses triangulated Rajdhani SemiBold glyphs, see Rajdhani-LICENSE.txt.
 

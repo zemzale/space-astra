@@ -33,21 +33,22 @@ draw_service :: proc(){
     }
     if s.stage>0 && s.coupled {title="CORE SERVICE";count=fmt.tprintf("STEP %d / 5",s.stage)}
     if s.stage==6 {title="RESCUE BEACON";count="FLIGHT RECORDER"}
-    rect(24,22,224,repair && s.stage>0 || !repair ? 88 : 70,PANEL)
+    rect(24,22,224,repair && s.stage>0 || !repair ? 78 : 70,PANEL)
     rect(24,22,4,70,cyan)
     label(41,36,title,white,2.28)
     label(41,66,count,bonus(s^) ? cyan : MUTED,1.78)
     rect(2*cx-232,22,208,70,PANEL)
     label(2*cx-220,34,"EVA",cyan,1.8)
-    label(2*cx-104,34,"F EXIT",white,1.8)
+    label(2*cx-135,34,fmt.tprintf("%s EXIT",key_name('F')),white,1.7)
     motion_hud(2*cx-220,65)
+    objective(s)
     if s.stage>0 && s.coupled && !s.retracting {module_hud(s);return}
     if !repair && s.stage==0 {salvage_hud(s)}
     if s.carrying {return}
     if s.solved {
         if loose_count(s)>0 {
-            centered(625,aim_panel(s)>=0 ? "HOLD LMB OR R TO GRAB THE PANEL" : "AIM AT A LOOSE PANEL",orange)
-            centered(667,"F  /  FINISH NOW",white)
+            centered(625,aim_panel(s)>=0 ? grab_hint() : "AIM AT A LOOSE PANEL",orange)
+            centered(667,fmt.tprintf("%s  /  FINISH NOW",key_name('F')),white)
         } else {centered(628,bonus(s^) ? "CLEAN WORK" : "COMPLETE",cyan)}
         return
     }
@@ -63,6 +64,9 @@ draw_service :: proc(){
         arc(UV{cx,360},2,2,0,TAU,white,10)
     }
     f:=tool_frame(s)
+    if s.selected>=0 && !s.gripping && !s.retracting {
+        highlight_part(work_point(f,tool_point(s,s.selected),BOLT_Z),.083)
+    }
     normal:=linalg.dot(pos-f.p,f.z)-BOLT_Z
     if repair && s.coupled && hatch[s.job]>=.99 && normal>.55 {
         for sign in ([2]f32{-1,1}){
@@ -82,20 +86,24 @@ draw_service :: proc(){
             rect(cx-104,608,208,9,PANEL)
             rect(cx-102,610,204*min(1,s.strain),5,s.strain>.65 ? FAULT : orange)
         }
-        if s.selected==FEED {centered(644,"PULL LEFT  /  A  UNTIL IT CLICKS",orange)}
+        if s.selected==FEED {centered(644,fmt.tprintf("PULL LEFT  /  %s  UNTIL IT CLICKS",key_name('A')),orange)}
         else if repair {centered(644,"PULL LEFT OR RIGHT UNTIL IT CLICKS",orange)}
         else if on_target(s^) {centered(644,"RELEASE NOW",cyan)}
-        else if s.angle>s.goal {centered(644,"EASE BACK LEFT  /  A",orange)}
-        else {centered(644,"PULL RIGHT  /  D  INTO THE ARC",orange)}
+        else if s.angle>s.goal {centered(644,fmt.tprintf("EASE BACK LEFT  /  %s",key_name('A')),orange)}
+        else {centered(644,fmt.tprintf("PULL RIGHT  /  %s  INTO THE ARC",key_name('D')),orange)}
     } else if s.retracting {
         if !s.hit {centered(644,s.strain>=1 ? "CLAMP SNAPPED BACK" : "RESEAT WRENCH",FAULT)}
         else if !repair {centered(644,"PANEL LOOSE  /  CATCH IT",cyan)}
         else if s.selected==FEED {centered(644,"POWER RESTORED  /  BAY OPENING",cyan)}
     } else {
         hint:="FIND THE SPARKING COUPLER"
+        if !s.coupled && normal<.12 {
+            hint=feed_site(s.job)==2 ? "FLY BEHIND THE SATELLITE" : "CIRCLE UNDER THE HULL"
+        }
         color:=orange
         if s.coupled {
             hint=repair ? "FIND THE OPEN RELAY BAY" : "FIND THE AMBER CLAMP"
+            if normal<.12 {hint="CIRCLE TO THE FRONT BAY"}
             if hatch[s.job]<.99 {hint="BAY OPENING"}
         }
         if s.selected>=0 {
@@ -103,7 +111,7 @@ draw_service :: proc(){
             hint=repair ? "CONNECT IN TO OUT" : "RELEASE IN THE LIT ARC"
             if repair && s.out_count==2 {hint="CONNECT IN TO BOTH OUTPUTS"}
             if !s.coupled {hint="TIGHTEN THE COUPLER"}
-            centered(667,"HOLD LMB OR R TO GRIP",white)
+            centered(667,fmt.tprintf("HOLD LMB OR %s TO GRIP",key_name('R')),white)
         } else {
             delta:=f.p+f.z*BOLT_Z-pos
             if !repair {delta=work_point(f,socket(false,s.clamps),BOLT_Z)-pos}
@@ -128,13 +136,13 @@ draw_service :: proc(){
                 else if !s.coupled {hint="AIM AT THE FLASHING COUPLER"}
             }
             if linalg.length(vel)>GRIP_SPEED && linalg.length(hull)<3.5 {
-                hint="X  /  BRAKE TO GRIP THE BOLT"
+                hint="HOLD STILL TO GRIP THE BOLT"
             }
-            if help || completed==0 {centered(667,"WASD   SPACE UP   C DOWN   Q/E ROLL   X BRAKE",white)}
+            if help || completed==0 {centered(667,fmt.tprintf("%s UP  %s DOWN  %s/%s ROLL  %s BRAKE",key_name(' '),key_name('C'),key_name('Q'),key_name('E'),key_name('X')),white)}
         }
         if s.selected<0 && !repair && aim_panel(s)>=0 {
             color=cyan
-            hint="HOLD LMB OR R TO GRAB THE PANEL"
+            hint=grab_hint()
         }
         centered(625,hint,color)
     }
