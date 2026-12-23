@@ -105,6 +105,8 @@ fly :: proc(dt:f32){
         coast(dt)
         return
     }
+    // Sound follows the controls, not the pulses, so held thrust is steady.
+    if !brake || vel!=(V{}) {sound_jet()}
     // A fresh tap fires immediately, even between frames. A held key
     // repeats on the pulse clock, independent of the render frame rate.
     fresh:=taps[BRAKE] || (!brake && (taps['W'] || taps['S'] || taps['A'] ||
@@ -120,7 +122,6 @@ fly :: proc(dt:f32){
         pack.impulse=impulse
         pack.age=remaining
         pack.braking=brake
-        play_cue(.Jet)
     } else if brake {vel={}}
     coast(remaining)
 }
